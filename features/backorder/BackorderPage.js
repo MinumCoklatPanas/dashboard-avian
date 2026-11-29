@@ -33,12 +33,6 @@ function plantQueryValue(plant) {
   return 'all';
 }
 
-function getNumericSeed(value) {
-  return String(value || '')
-    .split('')
-    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-}
-
 export default function BackorderPage() {
   const [plant, setPlant] = useState('Wotan');
   const [line, setLine] = useState('pipa');
@@ -256,22 +250,8 @@ export default function BackorderPage() {
 
   const recommendationOptions = useMemo(() => {
     if (!selectedSku) return [];
-    const statusPreset = ['busy', 'busy', 'idle', 'idle', 'repair'];
-    const prefix = line === 'fitting' ? 'I' : line === 'selang' ? 'S' : 'E';
-    const seedBase = getNumericSeed(selectedSku.id);
-    return statusPreset.map((status, idx) => {
-      const seed = seedBase + idx + 1;
-      return {
-        id: `${selectedSku.id}-${idx}`,
-        machine: `${prefix}${String(20 + seed).slice(-2)}`,
-        standardOutput: Number((2.1 + idx * 0.6 + (seed % 4) * 0.25).toFixed(2)),
-        performance: Number((84 + (seed % 12) * 1.2).toFixed(1)),
-        runningItem: status === 'idle' ? '-' : idx % 2 ? 'Pow Pipa 4m D2 1.2' : 'Elbow AW 2" Power',
-        stockRatio: Number((0.9 + ((seed % 6) * 0.14)).toFixed(2)),
-        status,
-      };
-    });
-  }, [selectedSku, line]);
+    return Array.isArray(selectedSku.recommendedMachines) ? selectedSku.recommendedMachines : [];
+  }, [selectedSku]);
 
   useEffect(() => {
     setBoOthersExpanded(false);
@@ -701,18 +681,18 @@ export default function BackorderPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Rekomendasi Alokasi Mesin Teroptimal (5 Opsi)</span>
+                  <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Rekomendasi Alokasi Mesin Teroptimal ({recommendationOptions.length} Opsi)</span>
                 </div>
 
                 {recommendationOptions.map((opt, idx) => {
                   const statusMeta =
-                    opt.status === 'repair'
+                    opt.status === 'UNKNOWN'
                       ? {
                           label: 'REPAIR',
                           badge: 'bg-red-500 text-white border-red-600',
                           card: 'border-2 border-red-400 bg-red-500/15',
                         }
-                      : opt.status === 'busy'
+                      : opt.status === 'IN_USE'
                         ? {
                             label: 'PRODUKSI ITEM LAIN',
                             badge: 'bg-yellow-400 text-yellow-950 border-yellow-500',
