@@ -9,9 +9,10 @@ export async function GET(request) {
     const factoryParam = String(searchParams.get('factory') || 'all').toLowerCase();
     const factory = VALID_FACTORIES.has(factoryParam) ? factoryParam : 'all';
 
-    const payload = await fetchMonthlyProduction(factory);
+    const payload = await fetchMonthlyProduction(factory, { month: searchParams.get('month') });
     return NextResponse.json(payload, { status: 200 });
   } catch (error) {
+    if (error instanceof RangeError) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json(
       {
         message: 'Failed to fetch monthly production data from backend.',

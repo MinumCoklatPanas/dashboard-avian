@@ -43,55 +43,65 @@ function LoginPageContent() {
   };
 
   return (
-    <main className="min-h-[100dvh] sm:min-h-screen w-full flex items-start sm:items-center justify-center bg-background px-0 sm:px-4 pt-[max(env(safe-area-inset-top),0px)] pb-[max(env(safe-area-inset-bottom),0px)]">
-      <div className="w-full min-h-[100dvh] sm:min-h-0 sm:max-w-sm rounded-none sm:rounded-xl border-0 sm:border border-outline/20 bg-surface p-4 sm:p-6 shadow-none sm:shadow-md">
-        <h1 className="text-lg sm:text-xl font-semibold text-on-surface mb-2">Login</h1>
-        <p className="text-sm text-on-surface-variant mb-5 sm:mb-6">
-          Enter your username and password to continue.
-        </p>
+    <main className="min-h-[100dvh] w-full grid place-items-center bg-slate-100 px-5 py-8">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-[400px] rounded-[20px] border border-[#dbe4ed] bg-white p-8 shadow-[0_14px_40px_rgba(15,23,42,0.10)]"
+      >
+        <div className="mx-auto mb-6 flex h-14 w-[170px] items-center justify-center rounded-lg border border-[#dbe4ed] bg-slate-50 text-center text-sm font-bold text-slate-700">
+          POWER Pipe &amp; Fitting
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="username" className="block text-sm text-on-surface mb-1">
-              Username
-            </label>
-            <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              className="w-full rounded-md border border-outline/30 bg-background px-3 py-3 sm:py-2 text-base sm:text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary"
-              autoComplete="username"
-              required
-            />
-          </div>
+        <h1 className="mb-[7px] text-[25px] font-extrabold leading-tight text-slate-900">Login Dashboard</h1>
+        <p className="mb-[22px] text-[13px] text-slate-500">Masuk ke Factory Command Center</p>
 
-          <div>
-            <label htmlFor="password" className="block text-sm text-on-surface mb-1">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-md border border-outline/30 bg-background px-3 py-3 sm:py-2 text-base sm:text-sm text-on-surface outline-none focus:ring-2 focus:ring-primary"
-              autoComplete="current-password"
-              required
-            />
-          </div>
+        <div>
+          <label htmlFor="username" className="mb-[6px] block text-[12px] font-bold text-slate-900">
+            Username
+          </label>
+          <input
+            id="username"
+            type="text"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            className="w-full rounded-[9px] border border-slate-300 px-3 py-[11px] text-sm text-slate-900 outline-none transition focus:border-[#2b6d7a] focus:ring-2 focus:ring-[#2b6d7a]/15"
+            autoComplete="username"
+            placeholder="Username demo"
+            required
+          />
+        </div>
 
-          {error ? <p className="text-sm text-red-500 break-words">{error}</p> : null}
+        <div>
+          <label htmlFor="password" className="mb-[6px] mt-[14px] block text-[12px] font-bold text-slate-900">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="w-full rounded-[9px] border border-slate-300 px-3 py-[11px] text-sm text-slate-900 outline-none transition focus:border-[#2b6d7a] focus:ring-2 focus:ring-[#2b6d7a]/15"
+            autoComplete="current-password"
+            placeholder="Password demo"
+            required
+          />
+        </div>
 
-          <button
-            type="submit"
-            className="w-full rounded-md bg-primary px-4 py-3 sm:py-2 text-white text-base sm:text-sm disabled:opacity-50"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
-      </div>
+        {error ? <p className="mt-[9px] break-words text-[12px] text-red-700">{error}</p> : null}
+
+        <button
+          type="submit"
+          className="mt-[22px] flex w-full items-center justify-center gap-2 rounded-[9px] bg-[#2b6d7a] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#245e69] disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={isSubmitting}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M3 12h13m-5-5 5 5-5 5m3-13h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" />
+          </svg>
+          {isSubmitting ? 'Signing in...' : 'Login'}
+        </button>
+
+        <p className="mt-4 text-[11px] text-slate-500">Akun demo: demo / demo123. Jangan gunakan kredensial perusahaan.</p>
+      </form>
     </main>
   );
 }
@@ -100,7 +110,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[100dvh] sm:min-h-screen p-4 text-sm text-muted-foreground">
+        <div className="min-h-[100dvh] p-4 text-sm text-slate-500">
           Loading...
         </div>
       }

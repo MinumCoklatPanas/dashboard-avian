@@ -21,12 +21,11 @@ export default function Page() {
   return (
     <main className="w-full min-h-screen bg-background flex flex-col relative transition-all duration-300">
       <HeaderNav
-        activeTab={activeTab}
+        activeTab={activeTab === 'backorder' ? activeTab : produksiSubmenu}
         onChangeTab={handleTabChange}
-        onChangeProduksiSubmenu={handleProduksiSubmenuChange}
       />
 
-      <div className="px-3 py-4 sm:p-gutter-lg max-w-[1600px] mx-auto w-full flex-1 flex flex-col">
+      <div id="main-content-area" className="p-gutter-lg max-w-[1600px] mx-auto w-full flex-1 flex flex-col">
         {activeTab === 'backorder' ? (
           <BackorderPage />
         ) : (

@@ -74,7 +74,7 @@ export async function GET(request) {
   try {
     const factory = VALID_FACTORIES.has(factoryParam) ? factoryParam : 'all';
 
-    const payload = await fetchWeeklyProduction(factory);
+    const payload = await fetchWeeklyProduction(factory, { week: url.searchParams.get('week') });
     return NextResponse.json(payload, {
       status: 200,
       headers: {
@@ -82,6 +82,7 @@ export async function GET(request) {
       },
     });
   } catch (error) {
+    if (error instanceof RangeError) return NextResponse.json({ error: error.message }, { status: 400 });
     const errorText = getErrorText(error);
     const classification = classifyWeeklyError(errorText);
     const isProd = process.env.NODE_ENV === 'production';

@@ -1,21 +1,37 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { getHasilProduksiMetrics, getMachineData, getHarianProduksiLineData, periodLabel, periodDescription } from '../../lib/data/hasilProduksi';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { getHasilProduksiMetrics, getMachineData, getHarianProduksiLineData, periodLabel } from '../../lib/data/hasilProduksi';
+import { formatProductionDate, jakartaToday, previousDay, productionMonths, productionWeeks, productionYears } from '../../lib/data/productionPeriods';
 
 export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', onChangeProduksiSubmenu }) {
   const [period, setPeriod] = useState('monthly');
+  const [today, setToday] = useState('');
+  const [selectedWeek, setSelectedWeek] = useState('');
+  const [selectedMonth, setSelectedMonth] = useState('');
+  const [selectedYear, setSelectedYear] = useState('');
   const [factory, setFactory] = useState('all');
   const [openGroups, setOpenGroups] = useState({});
-  const [openHasilSections, setOpenHasilSections] = useState({ pipa: true });
+  const [openHasilSections, setOpenHasilSections] = useState({ pipa: true, fitting: true, selang: true });
   const [hpFiltersExpanded, setHpFiltersExpanded] = useState(false);
   const [hpDashboardOpen, setHpDashboardOpen] = useState(false);
+  const [dashboardMenuPosition, setDashboardMenuPosition] = useState({});
+  const dashboardTriggerRef = useRef(null);
   const [dailyApiData, setDailyApiData] = useState(null);
   const [dailyApiLoading, setDailyApiLoading] = useState(false);
   const [dailyApiError, setDailyApiError] = useState('');
 
   const isHasil = produksiSubmenu === 'hasil_produksi';
   const isPerforma = produksiSubmenu === 'performa_mesin';
+
+  useEffect(() => {
+    const date = jakartaToday();
+    setToday(date);
+    setSelectedWeek(productionWeeks(date)[0]?.value || '');
+    setSelectedMonth(date.slice(0, 7));
+    setSelectedYear(date.slice(0, 4));
+  }, []);
 
   useEffect(() => {
     if (isPerforma && factory === 'all') {
@@ -26,9 +42,13 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
   useEffect(() => {
     const htmlEl = document.documentElement;
     const bodyEl = document.body;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setHpDashboardOpen(false);
+    };
     if (hpDashboardOpen) {
       htmlEl.classList.add('hp-dashboard-open');
       bodyEl.classList.add('hp-dashboard-open');
+      document.addEventListener('keydown', handleKeyDown);
     } else {
       htmlEl.classList.remove('hp-dashboard-open');
       bodyEl.classList.remove('hp-dashboard-open');
@@ -37,6 +57,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
     return () => {
       htmlEl.classList.remove('hp-dashboard-open');
       bodyEl.classList.remove('hp-dashboard-open');
+      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [hpDashboardOpen]);
 
@@ -45,9 +66,17 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
   const harianLineData = useMemo(() => getHarianProduksiLineData(factory, period), [factory, period]);
   const isYearly = period === 'yearly';
   const isBackendPeriodMode = isHasil && (period === 'daily' || period === 'weekly' || period === 'monthly' || period === 'yearly');
+  const weeks = useMemo(() => today ? productionWeeks(today) : [], [today]);
+  const years = useMemo(() => today ? productionYears(today) : [], [today]);
+  const months = useMemo(() => today ? productionMonths(selectedMonth.slice(0, 4), today) : [], [selectedMonth, today]);
+  const selection = period === 'weekly' ? selectedWeek : period === 'monthly' ? selectedMonth : period === 'yearly' ? selectedYear : '';
+  const requestKey = `${factory}:${period}:${selection}`;
+  const isHistorical = !!today && (period === 'weekly' ? selectedWeek !== weeks[0]?.value
+    : period === 'monthly' ? selectedMonth !== today.slice(0, 7)
+      : period === 'yearly' ? selectedYear !== today.slice(0, 4) : false);
 
   useEffect(() => {
-    if (!isBackendPeriodMode) {
+    if (!isBackendPeriodMode || !today) {
       setDailyApiData(null);
       setDailyApiError('');
       setDailyApiLoading(false);
@@ -59,7 +88,11 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
       try {
         setDailyApiLoading(true);
         setDailyApiError('');
-        const response = await fetch(`/api/hasil-produksi/${period}?factory=${factory}`, {
+        const params = new URLSearchParams({ factory });
+        if (period === 'weekly') params.set('week', selection);
+        if (period === 'monthly') params.set('month', selection);
+        if (period === 'yearly') params.set('year', selection);
+        const response = await fetch(`/api/hasil-produksi/${period}?${params}`, {
           method: 'GET',
           cache: 'no-store',
           signal: controller.signal,
@@ -71,7 +104,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
         }
 
         const payload = await response.json();
-        setDailyApiData(payload);
+        setDailyApiData({ key: requestKey, payload });
       } catch (error) {
         if (error?.name === 'AbortError') return;
         setDailyApiData(null);
@@ -85,12 +118,14 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
 
     fetchDailyData();
     return () => controller.abort();
-  }, [factory, isBackendPeriodMode, period]);
+  }, [factory, isBackendPeriodMode, period, requestKey, selection, today]);
 
-  const activeMetrics = isBackendPeriodMode && dailyApiData?.metrics ? dailyApiData.metrics : metrics;
+  const currentApiData = dailyApiData?.key === requestKey ? dailyApiData.payload : null;
+  const showProductionData = !isHistorical || !!currentApiData;
+  const activeMetrics = isBackendPeriodMode && currentApiData?.metrics ? currentApiData.metrics : metrics;
   const cards = activeMetrics.cards;
   const kpi = activeMetrics.kpi;
-  const activeHarianLineData = isBackendPeriodMode && dailyApiData?.lineData ? dailyApiData.lineData : harianLineData;
+  const activeHarianLineData = isBackendPeriodMode && currentApiData?.lineData ? currentApiData.lineData : harianLineData;
   const formatTon = (value) => Number(value || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   const performaCards = useMemo(() => {
@@ -176,40 +211,16 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
     }));
   };
 
-  const panelHeaderIcon = isHasil ? 'analytics' : 'speed';
   const panelHeaderTitle = isHasil ? 'Hasil Produksi Pabrik' : 'Performa Mesin Pabrik';
-  const panelHeaderDesc = isHasil
-    ? 'Monitoring realisasi produksi dan target output pabrik'
-    : 'Monitoring efektivitas operasional, OEE, dan rincian performa per mesin';
+  const kpiSummaryContainerId = factory === 'all' ? 'hp-all-kpi-summary-container' : factory === 'wotan' ? 'wotan-kpi-summary-container' : 'cirebon-kpi-summary-container';
+  const parameterContainerId = factory === 'all' ? 'hp-all-parameter-container' : factory === 'wotan' ? 'wotan-parameter-container' : 'cirebon-parameter-container';
 
   return (
     <section id="panel-hasil_produksi" className="panel-transition space-y-gutter-lg">
       <div className="pb-3 border-b border-outline-variant/40">
         <div className="flex items-center gap-3">
-          <div id="hp-header-icon" className="text-on-surface bg-surface-container-highest w-11 h-11 rounded-xl border border-outline-variant shrink-0 relative">
-            <span className="material-symbols-outlined absolute inset-0 m-auto w-fit h-fit text-2xl leading-none">
-              {panelHeaderIcon}
-            </span>
-          </div>
           <div>
             <h2 id="hp-header-title" className="font-headline-lg text-2xl lg:text-3xl font-black text-on-surface tracking-tight">{panelHeaderTitle}</h2>
-            <p id="hp-header-desc" className="text-xs text-on-surface-variant font-medium mt-1">{panelHeaderDesc}</p>
-          </div>
-          <div className="ml-auto inline-flex items-center gap-1 p-1 rounded-xl bg-surface-container-high border border-outline-variant/60 shadow-inner">
-            <button
-              onClick={() => onChangeProduksiSubmenu?.('hasil_produksi')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold font-label-mono shadow-sm transition-all ${isHasil ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'}`}
-            >
-              <span className="material-symbols-outlined text-sm">analytics</span>
-              <span>Hasil Produksi</span>
-            </button>
-            <button
-              onClick={() => onChangeProduksiSubmenu?.('performa_mesin')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all ${isPerforma ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'}`}
-            >
-              <span className="material-symbols-outlined text-sm">speed</span>
-              <span>Performa Mesin</span>
-            </button>
           </div>
         </div>
       </div>
@@ -222,19 +233,33 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
           aria-expanded={hpFiltersExpanded}
           onClick={() => setHpFiltersExpanded((prev) => !prev)}
         >
-          <span id="hp-filter-toggle-icon" className="material-symbols-outlined text-sm">tune</span>
-          <span id="hp-filter-toggle-label">Filter Produksi</span>
+          <span id="hp-filter-toggle-icon" className="material-symbols-outlined text-sm">{hpFiltersExpanded ? 'expand_less' : 'tune'}</span>
+          <span id="hp-filter-toggle-label">{hpFiltersExpanded ? 'Tutup filter' : 'Filter Produksi'}</span>
         </button>
 
-        <div id="hp-filter-options" className="flex flex-wrap items-center justify-between gap-3">
-          <div id="hp-period-filter-container" aria-label="Filter periode hasil produksi" className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant mr-1">
-              <span className="material-symbols-outlined text-primary text-base">calendar_month</span>
-              <span>Periode:</span>
+        <div id="hp-filter-options" className="flex flex-wrap items-end gap-3">
+          <div id="hp-factory-filter-container" className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Pilih Pabrik:</span>
+            <div id="hp-factory-buttons" className="flex items-center bg-surface-container-high p-1 rounded-xl border border-outline-variant/60 w-fit">
+              {[
+                { id: 'all', btnId: 'btn-factory-all', label: 'All', icon: 'domain' },
+                { id: 'wotan', btnId: 'btn-factory-wotan', label: 'IPW', icon: 'factory' },
+                { id: 'cirebon', btnId: 'btn-factory-cirebon', label: 'IPC', icon: 'domain' },
+              ].filter((item) => !(isPerforma && item.id === 'all')).map((item) => (
+                <button key={item.id} id={item.btnId} type="button" onClick={() => setFactory(item.id)}
+                  className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all duration-200 active:scale-95 ${factory === item.id ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'}`}>
+                  <span className="material-symbols-outlined text-sm">{item.icon}</span>
+                  <span className="font-black">{item.label}</span>
+                </button>
+              ))}
             </div>
+          </div>
+          <div id="hp-period-filter-container" aria-label="Filter periode hasil produksi" className="flex flex-col gap-1.5 min-w-0">
+            <span className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Pilih Periode:</span>
+            <div id="hp-period-buttons" className="flex flex-wrap items-center gap-1 bg-surface-container-high p-1 rounded-xl border border-outline-variant/60 w-fit">
             {[
-              { key: 'daily', id: 'btn-hp-period-daily', label: 'Harian' },
-              { key: 'weekly', id: 'btn-hp-period-weekly', label: 'Mingguan (H-7)' },
+              { key: 'daily', id: 'btn-hp-period-daily', label: 'H-1' },
+              { key: 'weekly', id: 'btn-hp-period-weekly', label: 'Mingguan' },
               { key: 'monthly', id: 'btn-hp-period-monthly', label: 'Bulanan' },
               { key: 'yearly', id: 'btn-hp-period-yearly', label: 'Tahunan' },
             ].map((p) => (
@@ -249,55 +274,72 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                 {p.label}
               </button>
             ))}
-            <span id="hp-active-period-label" className="ml-1 text-[11px] font-semibold text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-md border border-outline-variant/40">
-              {periodLabel[period]}: {periodDescription[period]}
-            </span>
+            </div>
           </div>
-
-          <div className="flex items-center gap-1.5 bg-surface-container-high p-1 rounded-xl border border-outline-variant/60 shadow-sm shrink-0">
-            {[
-              { id: 'all', btnId: 'btn-factory-all', label: 'All', icon: 'domain' },
-              { id: 'wotan', btnId: 'btn-factory-wotan', label: 'IPW', icon: 'factory' },
-              { id: 'cirebon', btnId: 'btn-factory-cirebon', label: 'IPC', icon: 'domain' },
-            ].filter((item) => !(isPerforma && item.id === 'all')).map((item) => (
-              <button
-                key={item.id}
-                id={item.btnId}
-                onClick={() => setFactory(item.id)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all duration-200 active:scale-95 ${
-                  factory === item.id ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'
-                }`}
-              >
-                <span className="material-symbols-outlined text-sm">{item.icon}</span>
-                <span className="font-black">{item.label}</span>
-              </button>
-            ))}
-          </div>
+          {today && <div className={`hp-date-picker-group ${period === 'daily' ? 'hp-date-picker-daily' : ''}`} id="hp-date-picker-group">
+            {period === 'daily' && <span className="hp-daily-period-label" id="hp-daily-period-label">{formatProductionDate(previousDay(today))}</span>}
+            {period === 'weekly' && (
+              <label className="hp-date-picker-field" id="hp-week-picker-field">
+                <span>Minggu:</span>
+                <select className="hp-date-select" aria-label="Pilih minggu produksi" value={selectedWeek} onChange={(event) => setSelectedWeek(event.target.value)}>
+                  {weeks.map((week) => <option key={week.value} value={week.value}>{week.label}</option>)}
+                </select>
+              </label>
+            )}
+            {period === 'monthly' && (
+              <label className="hp-date-picker-field" id="hp-month-picker-field">
+                <span>Bulan:</span>
+                <select className="hp-date-select" aria-label="Pilih bulan produksi" value={selectedMonth.slice(5, 7)} onChange={(event) => setSelectedMonth(`${selectedMonth.slice(0, 4)}-${event.target.value}`)}>
+                  {months.map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}
+                </select>
+              </label>
+            )}
+            {(period === 'monthly' || period === 'yearly') && (
+              <label className="hp-date-picker-field" id="hp-year-picker-field">
+                <span>Tahun:</span>
+                <select className="hp-date-select" aria-label="Pilih tahun produksi" value={period === 'yearly' ? selectedYear : selectedMonth.slice(0, 4)} onChange={(event) => {
+                  const year = event.target.value;
+                  if (period === 'yearly') setSelectedYear(year);
+                  else {
+                    const month = Math.min(Number(selectedMonth.slice(5, 7)), year === today.slice(0, 4) ? Number(today.slice(5, 7)) : 12);
+                    setSelectedMonth(`${year}-${String(month).padStart(2, '0')}`);
+                  }
+                }}>
+                  {years.map((year) => <option key={year} value={year}>{year}</option>)}
+                </select>
+              </label>
+            )}
+          </div>}
         </div>
 
         <div id="hp-dashboard-picker">
           <button
             id="hp-dashboard-trigger"
+            ref={dashboardTriggerRef}
             type="button"
             aria-controls="hp-dashboard-overlay"
             aria-expanded={hpDashboardOpen}
-            onClick={() => setHpDashboardOpen(true)}
+            onClick={() => {
+              const rect = dashboardTriggerRef.current?.getBoundingClientRect();
+              if (rect) setDashboardMenuPosition({ top: rect.bottom + 8, left: Math.max(8, rect.right - 300) });
+              setHpDashboardOpen(true);
+            }}
           >
             <span className="material-symbols-outlined text-sm">layers</span>
-            <span id="hp-dashboard-trigger-desktop">Operasional Produksi: Production Summary</span>
-            <span id="hp-dashboard-trigger-mobile">Dashboard Produksi</span>
+            <span id="hp-dashboard-trigger-desktop">Operasional Produksi: {isHasil ? 'Ringkasan Produksi' : 'Performa Mesin'}</span>
+            <span id="hp-dashboard-trigger-mobile">{isHasil ? 'Dashboard Produksi' : 'Performa Mesin'}</span>
             <span className="material-symbols-outlined text-sm">expand_more</span>
           </button>
         </div>
       </div>
 
-      <div
+      {hpDashboardOpen && createPortal(<div
         id="hp-dashboard-overlay"
         aria-hidden={!hpDashboardOpen}
         className={hpDashboardOpen ? 'is-open' : ''}
         onClick={() => setHpDashboardOpen(false)}
       >
-        <div id="hp-dashboard-menu" role="dialog" aria-label="Pilih dashboard Produksi" onClick={(event) => event.stopPropagation()}>
+        <div id="hp-dashboard-menu" role="dialog" aria-label="Pilih dashboard Produksi" style={dashboardMenuPosition} onClick={(event) => event.stopPropagation()}>
           <div id="hp-dashboard-menu-header" className="px-2 py-2 border-b border-outline-variant/50">
             <span className="text-xs font-black text-on-surface uppercase">Operasional Produksi</span>
             <button
@@ -310,16 +352,21 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
               close
             </button>
           </div>
-          <button type="button" className="hp-dashboard-option flex items-center justify-between rounded-lg bg-[#e2f2f4] text-[#2b6d7a] px-3 py-3 mt-2 text-xs font-black" onClick={() => setHpDashboardOpen(false)}>
-            <span>1 &nbsp; Production Summary</span>
-            <span className="material-symbols-outlined text-sm">check</span>
-          </button>
+          {[
+            { key: 'hasil_produksi', label: '1 \u00a0 Ringkasan Produksi' },
+            { key: 'performa_mesin', label: '2 \u00a0 Performa Mesin' },
+          ].map((option) => (
+            <button key={option.key} type="button" className={`hp-dashboard-option flex items-center justify-between rounded-lg px-3 py-3 text-xs font-bold ${produksiSubmenu === option.key ? 'is-active' : 'text-on-surface-variant'}`} onClick={() => { onChangeProduksiSubmenu?.(option.key); setHpDashboardOpen(false); }}>
+              <span>{option.label}</span>
+              {produksiSubmenu === option.key && <span className="material-symbols-outlined text-sm">check</span>}
+            </button>
+          ))}
           <button type="button" disabled className="hp-dashboard-option flex items-center justify-between rounded-lg px-3 py-3 text-xs font-bold text-on-surface-variant opacity-50 cursor-not-allowed">
-            <span>2 &nbsp; Others</span>
+            <span>3 &nbsp; Lainnya</span>
             <span className="text-[10px]">Segera hadir</span>
           </button>
         </div>
-      </div>
+      </div>, document.body)}
 
       {isHasil && isBackendPeriodMode && dailyApiLoading ? (
         <div className="bg-surface-container border border-outline-variant rounded-xl px-4 py-3 text-xs font-bold text-on-surface-variant flex items-center gap-2">
@@ -335,49 +382,53 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
         </div>
       ) : null}
 
-      {isHasil ? (
+      {isHasil && showProductionData ? (
       <div id={`hasil-produksi-${factory}-elem`} className="space-y-gutter-lg">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-card-gap">
+      <div id={kpiSummaryContainerId} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-card-gap">
         <div className="bg-surface-container border border-outline-variant p-4 rounded-xl flex items-center justify-between shadow-sm">
           <div>
-            <p className="font-label-mono text-on-surface-variant text-xs uppercase font-extrabold">Target Pabrik</p>
-            <h4 className="font-display-lg text-xl font-black text-on-surface mt-1 font-mono">{kpi.target}</h4>
-            <p className="text-[10px] text-on-surface-variant/80 font-bold mt-1 uppercase">{periodDescription[period]}</p>
+            <div className="hp-kpi-header">
+              <p className="font-label-mono text-on-surface-variant text-xs uppercase font-extrabold">Target</p>
+            </div>
+            <h4 className="font-display-lg text-xl font-black text-on-surface mt-1">{kpi.target}</h4>
           </div>
-          <span className="material-symbols-outlined text-primary bg-primary/10 p-2.5 rounded-xl">flag</span>
         </div>
 
         <div className="bg-surface-container border border-outline-variant p-4 rounded-xl flex items-center justify-between shadow-sm">
           <div>
-            <p className="font-label-mono text-on-surface-variant text-xs uppercase font-extrabold">Total Aktual Pabrik</p>
-            <h4 className="font-display-lg text-xl font-black text-primary mt-1 font-mono">{kpi.actual}</h4>
-            <p className="text-[10px] text-on-surface-variant/80 font-bold mt-1 uppercase">{periodDescription[period]}</p>
+            <div className="hp-kpi-header">
+              <p className="font-label-mono text-on-surface-variant text-xs uppercase font-extrabold">Aktual</p>
+            </div>
+            <h4 className="font-display-lg text-xl font-black text-primary mt-1">{kpi.actual}</h4>
           </div>
-          <span className="material-symbols-outlined text-primary bg-primary/10 p-2.5 rounded-xl">fact_check</span>
         </div>
 
         <div className="bg-surface-container border border-outline-variant p-4 rounded-xl flex items-center justify-between shadow-sm">
           <div>
-            <p className="font-label-mono text-on-surface-variant text-xs uppercase font-extrabold">Pencapaian Pabrik MTD</p>
-            <h4 className={`font-display-lg text-xl font-black mt-1 font-mono ${parseFloat(kpi.achievement) >= 100 ? 'text-emerald-600' : 'text-red-600'}`}>{kpi.achievement}</h4>
+            <div className="hp-kpi-header">
+              <p className="font-label-mono text-on-surface-variant text-xs uppercase font-extrabold">Pencapaian</p>
+            </div>
+            <h4 className="hp-kpi-achievement font-display-lg text-xl font-black mt-1">{kpi.achievement}</h4>
           </div>
-          <span className={`material-symbols-outlined p-2.5 rounded-xl ${parseFloat(kpi.achievement) >= 100 ? 'text-emerald-500 bg-emerald-500/10' : 'text-red-500 bg-red-500/10'}`}>verified</span>
         </div>
       </div>
       </div>
       ) : null}
 
-      {isHasil ? (
-      <div className={`grid grid-cols-1 ${cards.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'} gap-card-gap`}>
+      {isHasil && showProductionData ? (
+      <div id={parameterContainerId} className={`grid grid-cols-1 ${cards.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'} gap-card-gap`}>
         {cards.map((card) => (
           (() => {
             const pctVal = parseFloat(card.pct);
             const isMet = pctVal >= 100;
+            const category = card.title.replace(/^Hasil Produksi\s+/i, '').toLowerCase();
+            const average = activeHarianLineData[category]?.rows?.find((row) => row.isTotal)?.monthly;
+            const averageUnit = isYearly ? 'bulan' : 'hari';
             return (
-          <article key={card.title} className="bg-surface-container border border-outline-variant p-6 rounded-2xl transition-all shadow-sm flex flex-col justify-between">
+          <article key={card.title} className="hp-parameter-card bg-surface-container border border-outline-variant p-6 rounded-2xl transition-all shadow-sm flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-outline-variant/60">
-                <h3 className="font-headline-md text-xl font-black text-on-surface tracking-tight">{card.title}</h3>
+                <h3 className="font-headline-md text-xl font-black text-on-surface tracking-tight">{card.title.replace(/^Hasil Produksi\s+/i, '')}</h3>
                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-sm font-bold font-mono border shadow-sm ${isMet ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30' : 'bg-red-500/15 text-red-600 border-red-500/30'}`}>
                   <span className="material-symbols-outlined text-sm">{isMet ? 'trending_up' : 'trending_down'}</span> {card.pct}
                 </span>
@@ -385,11 +436,19 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
               <div className="grid grid-cols-2 gap-3.5 mt-5">
                 <div className="bg-surface-container-high/70 border border-outline-variant/60 rounded-xl p-3.5">
                   <span className="text-xs font-label-mono uppercase tracking-wider font-extrabold text-on-surface-variant">Target</span>
-                  <h4 className="font-display-lg text-xl lg:text-2xl font-black text-on-surface font-mono">{card.target}</h4>
+                  <h4 className="font-display-lg text-xl lg:text-2xl font-black text-on-surface">{card.target}</h4>
+                  <div className="mt-3 pt-2 border-t border-outline-variant/30 flex flex-col gap-0.5 text-xs">
+                    <span className="text-on-surface-variant font-medium">Rata-rata/{averageUnit}:</span>
+                    <span className="font-mono font-bold text-on-surface">{average?.target == null ? '—' : `${formatTon(average.target)} Ton/${averageUnit}`}</span>
+                  </div>
                 </div>
                 <div className="bg-primary/5 border border-primary/20 rounded-xl p-3.5">
                   <span className="text-xs font-label-mono uppercase tracking-wider font-extrabold text-primary">Aktual</span>
-                  <h4 className="font-display-lg text-xl lg:text-2xl font-black text-primary font-mono">{card.actual}</h4>
+                  <h4 className="font-display-lg text-xl lg:text-2xl font-black text-primary">{card.actual}</h4>
+                  <div className="mt-3 pt-2 border-t border-primary/15 flex flex-col gap-0.5 text-xs">
+                    <span className="text-on-surface-variant font-medium">Rata-rata/{averageUnit}:</span>
+                    <span className="font-mono font-bold text-primary">{average?.actual == null ? '—' : `${formatTon(average.actual)} Ton/${averageUnit}`}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -409,35 +468,33 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
       </div>
       ) : null}
 
-      {isHasil ? (
-      <div className="bg-surface-container border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
+      {isHasil && showProductionData ? (
+      <div className="hp-production-table-panel bg-surface-container border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center px-6 py-4 border-b border-outline-variant/60 gap-4 bg-surface-container-low/20">
           <div className="flex items-center gap-2.5">
             <span className="material-symbols-outlined text-primary text-2xl">table_chart</span>
             <div>
               <h3 className="font-headline-md text-lg font-bold text-on-surface">{isYearly ? 'Hasil Produksi Bulanan' : 'Hasil Produksi Harian'}</h3>
-              <p className="text-xs text-on-surface-variant font-medium">{isYearly ? 'Realisasi produksi bulanan (Jan - Agu) dalam satuan Ton' : 'Realisasi produksi harian dalam satuan Ton'}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 border border-emerald-500/30 text-xs font-extrabold">
-              <span className="w-2 h-2 bg-emerald-500 rounded-full" />&gt;= Target
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/15 text-red-600 border border-red-500/30 text-xs font-extrabold">
-              <span className="w-2 h-2 bg-red-500 rounded-full" />&lt; Target
+            <span className="inline-flex items-center gap-1 text-red-600 text-xs font-extrabold">
+              <span className="w-2 h-2 bg-red-500 rounded-full pulse" />Merah: di bawah target
             </span>
           </div>
         </div>
 
         <div className="p-6 space-y-6">
           {[
-            { key: 'pipa', title: `Hasil Produksi Pipa${factory === 'all' ? ' (Wotan + Cirebon)' : ''}`, color: 'text-primary', icon: 'precision_manufacturing' },
-            { key: 'fitting', title: `Hasil Produksi Fitting${factory === 'all' ? ' (Wotan + Cirebon)' : ''}`, color: 'text-secondary', icon: 'grid_view' },
-            { key: 'selang', title: 'Hasil Produksi Selang', color: 'text-cyan-600', icon: 'water' },
+            { key: 'pipa', title: 'Pipa', color: 'text-primary', icon: 'precision_manufacturing' },
+            { key: 'fitting', title: 'Fitting', color: 'text-secondary', icon: 'grid_view' },
+            { key: 'selang', title: 'Selang', color: 'text-cyan-600', icon: 'water' },
           ].filter((cfg) => (cfg.key === 'selang' ? (activeHarianLineData.selang?.rows || []).length > 0 : true)).map((cfg) => {
             const sectionData = activeHarianLineData[cfg.key] || { columns: [], rows: [] };
             const columns = sectionData.columns || [];
             const rows = sectionData.rows || [];
+            const tablePrefix = factory === 'all' ? 'hp-all' : factory;
+            const tableSuffix = cfg.key === 'pipa' ? 'pipe' : cfg.key;
             return (
               <div key={cfg.key} className="space-y-3">
                 <button
@@ -445,7 +502,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                   onClick={() => toggleHasilSection(cfg.key)}
                   aria-expanded={isHasilSectionOpen(cfg.key)}
                   aria-controls={`hasil-produksi-${cfg.key}`}
-                  className={`w-full text-left px-3 py-2.5 rounded-lg border border-outline-variant/50 bg-surface-container-high/40 hover:bg-surface-container-high transition-colors flex items-center justify-between gap-2 ${cfg.color}`}
+                  className={`w-full text-left flex items-center justify-between gap-2 ${cfg.color}`}
                 >
                   <h4 className="text-xs font-black uppercase tracking-wider flex items-center gap-2 font-label-mono">
                     <span className="material-symbols-outlined text-base">{cfg.icon}</span>
@@ -460,11 +517,15 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                   id={`hasil-produksi-${cfg.key}`}
                   className={`${isHasilSectionOpen(cfg.key) ? 'block' : 'hidden'} overflow-x-auto custom-scrollbar border border-outline-variant/50 rounded-xl`}
                 >
-                  <table className="w-full border-collapse text-[16px] text-on-surface min-w-max">
+                  <table id={`${tablePrefix}-${tableSuffix}-table`} className="hp-fixed-family-table w-full border-collapse text-[16px] text-on-surface" style={{ '--hp-numeric-cols': columns.length + 3 }}>
+                    <colgroup>
+                      <col />
+                      {Array.from({ length: columns.length + 3 }, (_, index) => <col key={index} />)}
+                    </colgroup>
                     <thead>
                       <tr className="bg-surface-container-high/80 border-b border-outline-variant/60 font-label-mono text-xs text-on-surface-variant uppercase tracking-wider">
                         <th rowSpan={2} className="px-4 py-3 font-bold text-left sticky left-0 z-10 bg-surface-container-high/80 min-w-[240px]">Lini &amp; Product Family</th>
-                        <th colSpan={3} className="px-3 py-3 font-bold text-center whitespace-nowrap min-w-[300px] border-l border-outline-variant/30">Hasil Produksi Bulanan (Ton/Hari)</th>
+                        <th colSpan={3} className="px-3 py-3 font-bold text-center whitespace-nowrap min-w-[300px] border-l border-outline-variant/30">Hasil Produksi Bulanan (Ton/{isYearly ? 'Bulan' : 'Hari'})</th>
                         {columns.map((col) => (
                           <th rowSpan={2} key={`${cfg.key}-${col.key}-col`} className="px-3 py-3 font-bold text-center whitespace-nowrap min-w-[96px] border-l border-outline-variant/30">
                             {col.label}
@@ -479,7 +540,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                     </thead>
                     <tbody className="divide-y divide-outline-variant/30">
                       {rows.map((line) => (
-                        <tr key={`${cfg.key}-${line.key}`} className={`hover:bg-surface-container-high/25 transition-colors ${line.isTotal ? 'bg-surface-container-high/20' : ''}`}>
+                        <tr key={`${cfg.key}-${line.key}`} className={`hover:bg-surface-container-high/25 transition-colors ${line.isTotal ? 'bg-surface-container-high' : ''}`}>
                           <td className={`px-4 py-3 sticky left-0 z-[1] bg-surface ${line.isTotal ? 'font-black uppercase text-on-surface' : 'font-bold text-on-surface-variant'}`}>
                             {line.label}
                           </td>
@@ -497,7 +558,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                               {cell.actual === 0 ? (
                                 <span className="text-on-surface-variant opacity-40 font-mono">0</span>
                               ) : (
-                                <span className={`inline-flex items-center justify-center px-2 py-1 rounded-lg font-mono text-[16px] font-black border whitespace-nowrap ${cell.met ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30' : 'bg-red-500/15 text-red-600 border-red-500/30'}`}>
+                                <span className={`font-mono font-bold whitespace-nowrap ${cell.met ? 'text-on-surface' : 'text-red-600'}`}>
                                   {formatTon(cell.actual)}
                                 </span>
                               )}

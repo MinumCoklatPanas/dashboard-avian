@@ -1,3 +1,5 @@
 .env
 .next/
+.next-dev/
 node_modules
+Dashboard OEE New.html
