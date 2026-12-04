@@ -1,17 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-
-function formatCategoryLabel(category) {
-  const value = String(category || '').trim();
-  if (!value) return 'Uncategorized';
-  return value
-    .toLowerCase()
-    .split(' ')
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { getBackorderLineData, getBackorderSummary } from '../../lib/data/backorderSummary.mjs';
 
 function iconByCategory(category) {
   const normalized = String(category || '').trim().toUpperCase();
@@ -37,9 +28,10 @@ export default function BackorderPage() {
   const [plant, setPlant] = useState('Wotan');
   const [line, setLine] = useState('pipa');
   const [velocity, setVelocity] = useState('all');
-  const [search, setSearch] = useState('');
   const [boFiltersExpanded, setBoFiltersExpanded] = useState(false);
   const [boDashboardOpen, setBoDashboardOpen] = useState(false);
+  const [dashboardMenuPosition, setDashboardMenuPosition] = useState({});
+  const dashboardTriggerRef = useRef(null);
   const [boRecommendationFocused, setBoRecommendationFocused] = useState(false);
   const [boOthersExpanded, setBoOthersExpanded] = useState(false);
   const [backOrderRows, setBackOrderRows] = useState([]);
@@ -63,6 +55,28 @@ export default function BackorderPage() {
     return () => {
       htmlEl.classList.remove('bo-dashboard-open');
       bodyEl.classList.remove('bo-dashboard-open');
+    };
+  }, [boDashboardOpen]);
+
+  useEffect(() => {
+    if (!boDashboardOpen) return;
+
+    const updatePosition = () => {
+      const rect = dashboardTriggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const menuWidth = Math.min(300, window.innerWidth - 16);
+      setDashboardMenuPosition({
+        top: rect.bottom + 8,
+        left: Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8)),
+      });
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
     };
   }, [boDashboardOpen]);
 
@@ -149,7 +163,8 @@ export default function BackorderPage() {
 
   const lineOptions = useMemo(() => {
     const order = ['pipa', 'fitting', 'selang'];
-    const dynamicLines = Array.from(new Set(backOrderRows.map((item) => item.line))).filter(Boolean);
+    const availableLines = backOrderRows.map((item) => item.line).filter(Boolean);
+    const dynamicLines = Array.from(new Set([...availableLines, ...(availableLines.length ? [] : ['pipa']), 'selang']));
     dynamicLines.sort((a, b) => {
       const aIndex = order.indexOf(a);
       const bIndex = order.indexOf(b);
@@ -159,7 +174,7 @@ export default function BackorderPage() {
       return aIndex - bIndex;
     });
 
-    return dynamicLines.length ? dynamicLines : ['pipa'];
+    return ['all', ...dynamicLines.filter((item) => item !== 'all')];
   }, [backOrderRows]);
 
   useEffect(() => {
@@ -169,9 +184,7 @@ export default function BackorderPage() {
   }, [lineOptions, line]);
 
   const activeLineData = useMemo(() => {
-    return backOrderRows
-      .filter((item) => item.line === line)
-      .sort((a, b) => b.boTon - a.boTon);
+    return getBackorderLineData(backOrderRows, line);
   }, [backOrderRows, line]);
 
   const velocityFilteredLineData = useMemo(() => {
@@ -185,7 +198,14 @@ export default function BackorderPage() {
     return ['all', ...unique];
   }, [activeLineData]);
 
-  const totalTon = useMemo(() => velocityFilteredLineData.reduce((sum, item) => sum + item.boTon, 0), [velocityFilteredLineData]);
+  useEffect(() => {
+    if (!velocityOptions.includes(velocity)) setVelocity('all');
+  }, [velocityOptions, velocity]);
+
+  const { total: totalTon, cards: volumeCards } = useMemo(
+    () => getBackorderSummary(backOrderRows, velocity),
+    [backOrderRows, velocity],
+  );
 
   const sortedTopRanking = useMemo(() => [...velocityFilteredLineData].sort((a, b) => b.boTon - a.boTon), [velocityFilteredLineData]);
   const rankingTopItems = useMemo(() => sortedTopRanking.slice(0, 10), [sortedTopRanking]);
@@ -193,9 +213,7 @@ export default function BackorderPage() {
   const rankingExpandedItems = useMemo(() => (boOthersExpanded ? sortedTopRanking.slice(10) : []), [boOthersExpanded, sortedTopRanking]);
 
   const detailGroups = useMemo(() => {
-    const bySearchAndVelocity = velocityFilteredLineData
-      .filter((item) => item.desc.toLowerCase().includes(search.toLowerCase()));
-    const grouped = bySearchAndVelocity.reduce((acc, item) => {
+    const grouped = velocityFilteredLineData.reduce((acc, item) => {
       const key = item.category || 'UNCATEGORIZED';
       if (!acc[key]) acc[key] = [];
       acc[key].push(item);
@@ -210,32 +228,12 @@ export default function BackorderPage() {
         theme: themeByIndex(index),
       }))
       .sort((a, b) => b.items.reduce((sum, item) => sum + item.boTon, 0) - a.items.reduce((sum, item) => sum + item.boTon, 0));
-  }, [velocityFilteredLineData, line, search]);
-
-  const detailCount = useMemo(() => detailGroups.reduce((sum, g) => sum + g.items.length, 0), [detailGroups]);
+  }, [velocityFilteredLineData]);
 
   const selectedSku = useMemo(() => {
     if (!sortedTopRanking.length) return null;
     return sortedTopRanking.find((item) => item.id === selectedRecommendationId) || sortedTopRanking[0];
   }, [sortedTopRanking, selectedRecommendationId]);
-
-  const volumeCards = useMemo(() => {
-    const sum = (rows) => rows.reduce((acc, row) => acc + row.boTon, 0);
-    const grouped = velocityFilteredLineData.reduce((acc, item) => {
-      const key = item.category || 'UNCATEGORIZED';
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(item);
-      return acc;
-    }, {});
-
-    return Object.entries(grouped)
-      .map(([category, rows]) => ({
-        title: formatCategoryLabel(category),
-        icon: iconByCategory(category),
-        value: sum(rows),
-      }))
-      .sort((a, b) => b.value - a.value);
-  }, [velocityFilteredLineData, line]);
 
   const runningMachines = useMemo(() => {
     if (!selectedSku) return [];
@@ -255,16 +253,13 @@ export default function BackorderPage() {
 
   useEffect(() => {
     setBoOthersExpanded(false);
-  }, [plant, line, velocity, search]);
+  }, [plant, line, velocity]);
 
   return (
     <section id="panel-backorder" className={`panel-transition space-y-gutter-lg ${boRecommendationFocused ? 'bo-recommendation-focused' : ''}`}>
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pb-3 border-b border-outline-variant/40">
         <div>
           <div className="flex items-center gap-3">
-            <div className="text-sky-600 bg-sky-500/10 w-11 h-11 rounded-xl border border-sky-500/20 shrink-0 relative">
-              <span className="material-symbols-outlined absolute inset-0 m-auto w-fit h-fit text-2xl leading-none">pending_actions</span>
-            </div>
             <div>
               <h2 className="font-headline-lg text-2xl lg:text-3xl font-black text-on-surface">Manajemen Back Order (BO) Pabrik</h2>
             </div>
@@ -302,7 +297,6 @@ export default function BackorderPage() {
                 key={p}
                 onClick={() => {
                   setPlant(p);
-                  if (line === 'selang' && p !== 'Cirebon') setLine('pipa');
                   setSelectedRecommendationId(null);
                 }}
                 id={`btn-bo-plant-${String(p).toLowerCase()}-tab`}
@@ -331,7 +325,7 @@ export default function BackorderPage() {
                     line === l ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-sm">{l === 'pipa' ? 'precision_manufacturing' : l === 'fitting' ? 'grid_view' : 'water'}</span>
+                  <span className="material-symbols-outlined text-sm">{l === 'all' ? 'category' : l === 'pipa' ? 'precision_manufacturing' : l === 'fitting' ? 'grid_view' : 'water'}</span>
                   {l.charAt(0).toUpperCase() + l.slice(1)}
                 </button>
               ))}
@@ -339,21 +333,18 @@ export default function BackorderPage() {
             </div>
 
             <div className="flex flex-col gap-1.5 min-w-0">
-              <span className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Tipe SKU:</span>
-              <div id="bo-velocity-tabs-container" className="flex flex-wrap items-center gap-1 bg-surface-container-high p-1 rounded-xl border border-outline-variant/60 w-fit">
+              <label htmlFor="bo-velocity-select" className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Tipe SKU:</label>
+              <select
+                id="bo-velocity-select"
+                value={velocity}
+                onChange={(event) => setVelocity(event.target.value)}
+              >
                 {velocityOptions.map((optionId) => (
-                  <button
-                    key={optionId}
-                    type="button"
-                    onClick={() => setVelocity(optionId)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-black font-label-mono transition-all ${
-                      velocity === optionId ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'
-                    }`}
-                  >
+                  <option key={optionId} value={optionId}>
                     {optionId === 'all' ? 'Semua' : optionId}
-                  </button>
+                  </option>
                 ))}
-              </div>
+              </select>
             </div>
 
             <div className="flex flex-col gap-1.5 min-w-0">
@@ -372,6 +363,7 @@ export default function BackorderPage() {
         <div id="bo-dashboard-picker">
           <button
             id="bo-dashboard-trigger"
+            ref={dashboardTriggerRef}
             type="button"
             aria-controls="bo-dashboard-overlay"
             aria-expanded={boDashboardOpen}
@@ -385,13 +377,13 @@ export default function BackorderPage() {
         </div>
       </div>
 
-      <div
+      {boDashboardOpen && createPortal(<div
         id="bo-dashboard-overlay"
         aria-hidden={!boDashboardOpen}
         className={boDashboardOpen ? 'is-open' : ''}
         onClick={() => setBoDashboardOpen(false)}
       >
-        <div id="bo-dashboard-menu" role="dialog" aria-label="Pilih dashboard Back Order" onClick={(event) => event.stopPropagation()}>
+        <div id="bo-dashboard-menu" role="dialog" aria-label="Pilih dashboard Back Order" style={dashboardMenuPosition} onClick={(event) => event.stopPropagation()}>
           <div id="bo-dashboard-menu-header" className="px-2 py-2 border-b border-outline-variant/50">
             <span className="text-xs font-black text-on-surface uppercase">Operasional Back Order</span>
             <button
@@ -413,7 +405,7 @@ export default function BackorderPage() {
             <span className="text-[10px]">Segera hadir</span>
           </button>
         </div>
-      </div>
+      </div>, document.body)}
 
       {isLoadingData ? (
         <div className="bg-surface-container border border-outline-variant rounded-xl px-4 py-3 text-sm font-bold text-on-surface-variant">
@@ -429,12 +421,12 @@ export default function BackorderPage() {
 
       <div
         id="bo-active-cards-grid"
-        className={`grid grid-cols-1 ${line === 'pipa' ? 'sm:grid-cols-2 xl:grid-cols-4' : line === 'fitting' ? 'sm:grid-cols-2 xl:grid-cols-3 w-full' : 'w-full'} gap-card-gap`}
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-card-gap"
       >
         <article className="bg-surface-container border-2 border-slate-500/30 p-5 rounded-2xl shadow-sm flex flex-col justify-between">
           <div className="flex items-center gap-1.5 pb-3 border-b border-outline-variant/60 text-xs font-black text-slate-600 uppercase font-label-mono">
             <span className="material-symbols-outlined text-base">pending_actions</span>
-            Total Back Order
+            Total Back Order (All)
           </div>
           <div className="mt-4">
             <span className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider block mb-1">Volume Back Order:</span>
@@ -723,143 +715,6 @@ export default function BackorderPage() {
                 })}
               </div>
             </div>
-          )}
-        </div>
-      </div>
-
-      <div className="bg-surface-container border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-5 border-b border-outline-variant/60 bg-surface-container-low/40">
-          <div className="flex flex-wrap justify-between items-center gap-4">
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-primary text-2xl">table_chart</span>
-              <h3 className="font-black text-base lg:text-xl text-on-surface">Daftar Rincian Back Order & Estimasi Hari Kerja (HK BO)</h3>
-            </div>
-            <span className="px-4 py-2 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs lg:text-sm font-black font-label-mono">
-              {detailCount} SKU Ditampilkan
-            </span>
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-outline-variant/40 flex flex-col lg:flex-row lg:items-center gap-3">
-            <div className="relative w-full lg:w-80">
-              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg">search</span>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari SKU / Produk..."
-                className="w-full bg-surface-container-low border border-outline-variant rounded-xl pl-10 pr-4 py-2.5 text-xs lg:text-sm font-semibold focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all text-on-surface"
-              />
-            </div>
-            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-              <label className="text-xs lg:text-sm font-black text-on-surface-variant uppercase tracking-wider font-label-mono whitespace-nowrap">Status SKU:</label>
-              <select
-                value={velocity}
-                onChange={(e) => setVelocity(e.target.value)}
-                className="w-full sm:w-auto bg-surface-container-low border border-outline-variant rounded-xl px-3.5 py-2.5 text-xs lg:text-sm font-bold text-on-surface outline-none focus:ring-1 focus:ring-primary"
-              >
-                {velocityOptions.map((optionId) => (
-                  <option key={`select-${optionId}`} value={optionId}>
-                    {optionId === 'all' ? 'Semua Status SKU' : optionId}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-5 lg:p-6 space-y-6">
-          {detailGroups.length === 0 ? (
-            <div className="p-8 text-center text-on-surface-variant border border-outline-variant/60 rounded-xl bg-surface-container-low">
-              <span className="material-symbols-outlined text-3xl text-on-surface-variant/60 mb-2 font-black">info</span>
-              <p className="text-sm font-bold">Tidak ada data Back Order yang sesuai dengan filter.</p>
-            </div>
-          ) : (
-            detailGroups.map((group) => {
-              const groupBo = group.items.reduce((sum, item) => sum + item.boTon, 0);
-              const rateItems = group.items.filter((item) => typeof item.rateTon === 'number' && item.rateTon > 0);
-              const groupRate = rateItems.reduce((sum, item) => sum + item.rateTon, 0);
-              const groupAvgHk = rateItems.length
-                ? rateItems.reduce((sum, item) => sum + item.boTon / item.rateTon, 0) / rateItems.length
-                : null;
-
-              const theme =
-                group.theme === 'blue'
-                  ? 'bg-blue-500/10 text-blue-600 border-blue-500/30'
-                  : group.theme === 'amber'
-                    ? 'bg-amber-500/10 text-amber-600 border-amber-500/30'
-                    : group.theme === 'purple'
-                      ? 'bg-purple-500/10 text-purple-600 border-purple-500/30'
-                      : 'bg-cyan-500/10 text-cyan-600 border-cyan-500/30';
-
-              return (
-                <div key={group.name} className="bg-surface-container border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
-                  <div className="px-6 py-4 border-b border-outline-variant/60 bg-surface-container-low/60 flex flex-wrap justify-between items-center gap-4">
-                    <div className="flex items-center gap-3">
-                      <span className={`p-1.5 rounded-lg ${theme} border material-symbols-outlined text-lg font-bold`}>{group.icon}</span>
-                      <span className="text-sm lg:text-base font-black uppercase tracking-wider text-on-surface">{group.name}</span>
-                      <span className="text-xs font-black px-2.5 py-1 rounded-full bg-red-500/15 text-red-600 border border-red-500/30 font-mono">
-                        Total BO: -{groupBo.toFixed(2)}
-                      </span>
-                    </div>
-                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-surface-container border border-outline-variant/60 font-mono text-on-surface">
-                      {group.items.length} SKU Terdaftar
-                    </span>
-                  </div>
-
-                  <div className="overflow-x-auto custom-scrollbar">
-                    <table className="w-full min-w-[980px] text-left text-sm">
-                      <thead>
-                        <tr className="bg-surface-container-high/90 border-b-2 border-outline-variant font-label-mono text-xs text-on-surface uppercase tracking-wider">
-                          <th className="px-5 py-4 font-black text-center w-14">No</th>
-                          <th className="px-5 py-4 font-black">Deskripsi Produk (SKU)</th>
-                          <th className="px-5 py-4 font-black text-center">SKU Status</th>
-                          <th className="px-5 py-4 font-black text-right">Back Order (Ton)</th>
-                          <th className="px-5 py-4 font-black text-right">Avg Prod / Day (Ton)</th>
-                          <th className="px-5 py-4 font-black text-center">HK BO (Hari Kerja)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-outline-variant/40 text-sm font-semibold">
-                        {group.items.map((item, idx) => {
-                          const hk = typeof item.rateTon === 'number' && item.rateTon > 0 ? item.boTon / item.rateTon : null;
-                          const hkClass = hk === null ? 'text-on-surface-variant' : hk > 7 ? 'text-red-600' : hk >= 3 ? 'text-amber-600' : 'text-emerald-600';
-                          const velBadge =
-                            item.velocity === '01_Fast'
-                              ? 'bg-blue-500/15 text-blue-600 border-blue-500/30'
-                              : item.velocity === '02_Moderate'
-                                ? 'bg-purple-500/15 text-purple-600 border-purple-500/30'
-                                : 'bg-slate-500/15 text-slate-600 border-slate-500/30';
-
-                          return (
-                            <tr key={item.id} className="hover:bg-surface-container-high/50 transition-colors">
-                              <td className="px-5 py-4 text-center font-mono font-bold text-sm text-on-surface-variant">{idx + 1}</td>
-                              <td className="px-5 py-4 font-bold text-sm text-on-surface">{item.desc}</td>
-                              <td className="px-5 py-4 text-center">
-                                <span className={`px-2.5 py-1 rounded-lg text-xs font-black border uppercase font-mono ${velBadge}`}>
-                                  {item.velocity}
-                                </span>
-                              </td>
-                              <td className="px-5 py-4 text-right font-mono font-black text-red-600 text-base">-{item.boTon.toFixed(2)}</td>
-                              <td className="px-5 py-4 text-right font-mono font-bold text-on-surface text-sm">{typeof item.rateTon === 'number' ? item.rateTon.toFixed(2) : '-'}</td>
-                              <td className="px-5 py-4 text-center">
-                                <span className={`font-mono text-base font-black ${hkClass}`}>{hk === null ? '-' : `${hk.toFixed(2)} Hari`}</span>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                      <tfoot className="bg-surface-container-high border-t-2 border-outline-variant font-label-mono text-xs font-black text-on-surface">
-                        <tr className="bg-surface-container-high/90">
-                          <td colSpan={3} className="px-5 py-4 text-left uppercase text-xs font-black">TOTAL {group.name}</td>
-                          <td className="px-5 py-4 text-right font-mono text-red-600 font-black text-base">-{groupBo.toFixed(2)}</td>
-                          <td className="px-5 py-4 text-right font-mono text-on-surface font-black text-sm">{rateItems.length ? groupRate.toFixed(2) : '-'}</td>
-                          <td className="px-5 py-4 text-center font-mono text-primary font-black text-base">{groupAvgHk === null ? '-' : `${groupAvgHk.toFixed(2)} Hari (Avg)`}</td>
-                        </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </div>
-              );
-            })
           )}
         </div>
       </div>

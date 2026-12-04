@@ -145,7 +145,7 @@ body.hp-dashboard-open { overflow: hidden; }
 
 #bo-dashboard-menu {
   position: fixed;
-  width: 300px;
+  width: min(300px, calc(100vw - 16px));
   padding: 10px;
   border: 1px solid #cbe7eb;
   border-radius: 12px;
@@ -176,7 +176,8 @@ body.hp-dashboard-open { overflow: hidden; }
 .hp-date-picker-group { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
 .hp-date-picker-field { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; color: #475569; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 #panel-hasil_produksi .hp-date-select,
-#panel-hasil_produksi .hp-daily-period-label {
+#panel-hasil_produksi .hp-daily-period-label,
+#panel-backorder #bo-velocity-select {
   min-height: 38px;
   max-width: min(100%, 330px);
   box-sizing: border-box;
@@ -191,8 +192,10 @@ body.hp-dashboard-open { overflow: hidden; }
   letter-spacing: normal;
   text-transform: none;
 }
-#panel-hasil_produksi .hp-date-select { min-width: 90px; cursor: pointer; }
-#panel-hasil_produksi .hp-date-select:focus-visible { outline: 2px solid #2b6d7a; outline-offset: 2px; }
+#panel-hasil_produksi .hp-date-select,
+#panel-backorder #bo-velocity-select { min-width: 90px; cursor: pointer; }
+#panel-hasil_produksi .hp-date-select:focus-visible,
+#panel-backorder #bo-velocity-select:focus-visible { outline: 2px solid #2b6d7a; outline-offset: 2px; }
 #panel-hasil_produksi .hp-daily-period-label { display: inline-flex; align-items: center; white-space: nowrap; }
 
 @media (min-width: 768px) {
@@ -756,16 +759,6 @@ body.hp-dashboard-open { overflow: hidden; }
   #bo-dashboard-trigger-desktop { display: none; }
   #bo-dashboard-trigger-mobile { display: inline; }
   #bo-dashboard-overlay { background: rgba(15, 23, 42, .52); }
-
-  #bo-dashboard-menu {
-    top: auto !important;
-    left: 0 !important;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
-    border-radius: 18px 18px 0 0;
-  }
 
   #bo-dashboard-sheet-close {
     display: inline-flex;
