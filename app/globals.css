@@ -386,6 +386,34 @@ body.hp-dashboard-open { overflow: hidden; }
 #panel-hasil_produksi .hp-production-table-panel .material-symbols-outlined:not(button > .material-symbols-outlined) { display: none; }
 #panel-hasil_produksi .hp-production-table-panel h4 { color: #0f172a; }
 
+.hp-annual-summary { background: #fff; border: 1px solid #dbe4ed; border-radius: 16px; padding: 22px; box-shadow: 0 2px 8px rgba(15, 23, 42, .035); }
+.hp-annual-heading { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
+.hp-annual-heading h3 { color: #0f172a; font-size: 20px; font-weight: 800; line-height: 1.25; }
+.hp-annual-heading p { margin-top: 5px; color: #64748b; font-size: 12px; font-weight: 500; }
+.hp-annual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 14px; }
+.hp-annual-category { min-width: 0; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.hp-annual-category-head { padding: 13px 15px; border-bottom: 1px solid #f1f5f9; }
+.hp-annual-category-head h4 { color: #0f172a; font-size: 13px; font-weight: 800; }
+.hp-annual-current { padding: 14px 15px; border-bottom: 1px solid #e2e8f0; background: #eaf5f7; }
+.hp-annual-ytd-label { display: block; margin-bottom: 7px; color: #2b6d7a; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.hp-annual-current-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.hp-annual-current-grid > div { min-width: 0; display: flex; flex-direction: column; }
+.hp-annual-current-grid > div:last-child { padding-left: 14px; border-left: 1px solid #cbdfe5; text-align: right; }
+.hp-annual-metric-period { color: #475569; font-size: 11px; font-weight: 600; }
+.hp-annual-metric-value { margin-top: 6px; color: #0f172a; font-size: 19px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.hp-annual-change { margin-top: 8px; text-align: right; font-size: 13px; font-weight: 800; }
+.hp-annual-history-label { padding: 9px 15px 7px; color: #475569; font-size: 11px; font-weight: 800; }
+.hp-annual-category table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.hp-annual-category thead th { padding: 11px 9px; background: #f8fafc; color: #64748b; font-size: 10px; text-align: right; text-transform: uppercase; }
+.hp-annual-category thead th:first-child, .hp-annual-category tbody th { text-align: left; }
+.hp-annual-category tbody th, .hp-annual-category td { padding: 10px 9px; border-top: 1px solid #f1f5f9; font-variant-numeric: tabular-nums; }
+.hp-annual-category td { text-align: right; white-space: nowrap; }
+.hp-annual-availability { display: block; margin-top: 4px; color: #64748b; font-size: 10px; font-weight: 600; white-space: normal; }
+.hp-annual-message, .hp-annual-error { font-size: 12px; font-weight: 600; }
+.hp-annual-message { color: #64748b; }
+.hp-annual-error { color: #b91c1c; }
+@media (max-width: 767px) { .hp-annual-summary { padding: 14px; } .hp-annual-grid { grid-template-columns: 1fr; } .hp-annual-metric-value { font-size: 18px; } }
+
 #panel-hasil_produksi table.hp-fixed-family-table {
   --hp-family-width: 220px;
   table-layout: fixed !important;

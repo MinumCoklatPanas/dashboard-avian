@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getHasilProduksiMetrics, getMachineData, getHarianProduksiLineData, periodLabel } from '../../lib/data/hasilProduksi';
 import { formatProductionDate, jakartaToday, previousDay, productionMonths, productionWeeks, productionYears } from '../../lib/data/productionPeriods';
+import AnnualProductionSummary from './AnnualProductionSummary';
 
 export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', onChangeProduksiSubmenu }) {
   const [period, setPeriod] = useState('monthly');
@@ -467,6 +468,8 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
         ))}
       </div>
       ) : null}
+
+      {isHasil && isYearly && selectedYear && <AnnualProductionSummary factory={factory} year={selectedYear} />}
 
       {isHasil && showProductionData ? (
       <div className="hp-production-table-panel bg-surface-container border border-outline-variant rounded-2xl shadow-sm overflow-hidden">
