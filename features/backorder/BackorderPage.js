@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getBackorderLineData, getBackorderSummary } from '../../lib/data/backorderSummary.mjs';
+import { formatProductionDate, productionMonths, productionYears } from '../../lib/data/productionPeriods';
+import { jakartaBackorderToday } from '../../lib/data/backorderPeriods.mjs';
 
 function iconByCategory(category) {
   const normalized = String(category || '').trim().toUpperCase();
@@ -26,6 +28,9 @@ function plantQueryValue(plant) {
 
 export default function BackorderPage() {
   const [plant, setPlant] = useState('Wotan');
+  const [today, setToday] = useState('');
+  const [period, setPeriod] = useState('');
+  const [dataDate, setDataDate] = useState('');
   const [line, setLine] = useState('pipa');
   const [velocity, setVelocity] = useState('all');
   const [boFiltersExpanded, setBoFiltersExpanded] = useState(false);
@@ -39,6 +44,12 @@ export default function BackorderPage() {
   const [backOrderError, setBackOrderError] = useState('');
 
   const [selectedRecommendationId, setSelectedRecommendationId] = useState(null);
+
+  useEffect(() => {
+    const date = jakartaBackorderToday();
+    setToday(date);
+    setPeriod(date.slice(0, 7));
+  }, []);
 
   useEffect(() => {
     const htmlEl = document.documentElement;
@@ -118,6 +129,7 @@ export default function BackorderPage() {
   };
 
   useEffect(() => {
+    if (!period) return;
     let isCancelled = false;
 
     async function loadBackOrderData() {
@@ -126,7 +138,7 @@ export default function BackorderPage() {
 
       try {
         const plantValue = plantQueryValue(plant);
-        const response = await fetch(`/api/backorder?plant=${plantValue}`, {
+        const response = await fetch(`/api/backorder?plant=${plantValue}&period=${period}`, {
           method: 'GET',
           cache: 'no-store',
         });
@@ -140,11 +152,13 @@ export default function BackorderPage() {
 
         if (!isCancelled) {
           setBackOrderRows(Array.isArray(payload?.items) ? payload.items : []);
+          setDataDate(payload?.date || '');
           setSelectedRecommendationId(null);
         }
       } catch (error) {
         if (!isCancelled) {
           setBackOrderRows([]);
+          setDataDate('');
           setBackOrderError(error instanceof Error ? error.message : 'Failed to load Back Order data.');
         }
       } finally {
@@ -159,7 +173,10 @@ export default function BackorderPage() {
     return () => {
       isCancelled = true;
     };
-  }, [plant]);
+  }, [plant, period]);
+
+  const months = useMemo(() => today && period ? productionMonths(period.slice(0, 4), today) : [], [period, today]);
+  const years = useMemo(() => today ? productionYears(today) : [], [today]);
 
   const lineOptions = useMemo(() => {
     const order = ['pipa', 'fitting', 'selang'];
@@ -253,7 +270,7 @@ export default function BackorderPage() {
 
   useEffect(() => {
     setBoOthersExpanded(false);
-  }, [plant, line, velocity]);
+  }, [plant, line, velocity, period]);
 
   return (
     <section id="panel-backorder" className={`panel-transition space-y-gutter-lg ${boRecommendationFocused ? 'bo-recommendation-focused' : ''}`}>
@@ -269,7 +286,7 @@ export default function BackorderPage() {
           <div className="bg-surface-container-high border border-outline-variant rounded-xl px-3 py-2 flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[13px]">calendar_month</span>
             <span className="font-label-mono text-on-surface-variant text-[10px] uppercase">Periode:</span>
-            <span className="font-label-mono text-on-surface font-bold text-xs">Agustus 2026</span>
+            <span className="font-label-mono text-on-surface font-bold text-xs">{dataDate ? formatProductionDate(dataDate) : '—'}</span>
           </div>
         </div>
       </div>
@@ -321,11 +338,11 @@ export default function BackorderPage() {
                     setLine(l);
                     setSelectedRecommendationId(null);
                   }}
-                  className={`flex-1 min-w-[120px] justify-center px-4 py-2 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${
+                  className={`justify-center px-3 py-1.5 rounded-lg text-[11px] font-black transition-all active:scale-95 flex items-center gap-1 ${
                     line === l ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-sm">{l === 'all' ? 'category' : l === 'pipa' ? 'precision_manufacturing' : l === 'fitting' ? 'grid_view' : 'water'}</span>
+                  <span className="material-symbols-outlined text-[13px]">{l === 'all' ? 'domain' : l === 'pipa' ? 'precision_manufacturing' : l === 'fitting' ? 'grid_view' : 'water'}</span>
                   {l.charAt(0).toUpperCase() + l.slice(1)}
                 </button>
               ))}
@@ -344,6 +361,24 @@ export default function BackorderPage() {
                     {optionId === 'all' ? 'Semua' : optionId}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <label htmlFor="bo-month-select" className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Bulan:</label>
+              <select id="bo-month-select" value={period.slice(5, 7)} disabled={!period} onChange={(event) => setPeriod(`${period.slice(0, 4)}-${event.target.value}`)}>
+                {months.map((month) => <option key={month.value} value={month.value}>{month.label}</option>)}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5 min-w-0">
+              <label htmlFor="bo-year-select" className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Tahun:</label>
+              <select id="bo-year-select" value={period.slice(0, 4)} disabled={!period} onChange={(event) => {
+                const year = event.target.value;
+                const month = Math.min(Number(period.slice(5, 7)), year === today.slice(0, 4) ? Number(today.slice(5, 7)) : 12);
+                setPeriod(`${year}-${String(month).padStart(2, '0')}`);
+              }}>
+                {years.map((year) => <option key={year} value={year}>{year}</option>)}
               </select>
             </div>
 
@@ -459,7 +494,7 @@ export default function BackorderPage() {
               <span className="material-symbols-outlined text-red-600 text-lg font-black bg-red-500/10 p-1.5 rounded-lg">format_list_numbered</span>
               <h4 className="font-black text-sm lg:text-base text-on-surface uppercase tracking-wide">Top Back Order SKU</h4>
             </div>
-            <span id="bo-ranking-today" className="self-end sm:self-auto text-[10px] font-semibold text-on-surface-variant font-label-mono">7 Agustus 2026</span>
+            <span id="bo-ranking-today" className="self-end sm:self-auto text-[10px] font-semibold text-on-surface-variant font-label-mono">{dataDate ? formatProductionDate(dataDate) : '—'}</span>
           </div>
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full text-left text-xs font-semibold min-w-0">
@@ -469,7 +504,7 @@ export default function BackorderPage() {
                   <th className="pb-2">SKU / Produk</th>
                   <th className="pb-2 text-center"><span className="block">Family Produk /</span><span className="block">Status SKU /</span><span className="block">Lokasi</span></th>
                   <th className="pb-2 text-right"><span className="block">Total BO</span><span className="block">(Ton)</span></th>
-                  <th className="pb-2 text-right"><span className="block">Sisa BO</span><span className="block">(Ton)</span><span className="block">per 16</span></th>
+                  <th className="pb-2 text-right"><span className="block">Sisa BO</span><span className="block">(Ton)</span></th>
                 </tr>
               </thead>
               <tbody id="bo-top10-tbody" className="divide-y divide-outline-variant/30 font-medium">
@@ -515,7 +550,7 @@ export default function BackorderPage() {
                           <span className="text-[10px] font-bold text-on-surface-variant">(BO)</span>
                         </div>
                       </td>
-                      <td className="py-3 text-right font-mono font-black text-sm text-on-surface" data-mobile-label="Sisa BO (Ton) per 16" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
+                      <td className="py-3 text-right font-mono font-black text-sm text-on-surface" data-mobile-label="Sisa BO (Ton)" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
                         {remainingTon.toFixed(2)}
                       </td>
                     </tr>
@@ -547,7 +582,7 @@ export default function BackorderPage() {
                         <span className="text-[10px] font-bold text-on-surface-variant">(—)</span>
                       </div>
                     </td>
-                    <td className="py-3 text-right font-mono font-black text-on-surface" data-mobile-label="Sisa BO (Ton) per 16" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
+                    <td className="py-3 text-right font-mono font-black text-on-surface" data-mobile-label="Sisa BO (Ton)" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
                       {rankingOthersItems.reduce((sum, row) => sum + (typeof row.remainingBoTon === 'number' ? row.remainingBoTon : row.boTon), 0).toFixed(2)}
                     </td>
                   </tr>
@@ -593,7 +628,7 @@ export default function BackorderPage() {
                           <span className="text-[10px] font-bold text-on-surface-variant">(BO)</span>
                         </div>
                       </td>
-                      <td className="py-3 text-right font-mono font-black text-sm text-on-surface" data-mobile-label="Sisa BO (Ton) per 16" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
+                      <td className="py-3 text-right font-mono font-black text-sm text-on-surface" data-mobile-label="Sisa BO (Ton)" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
                         {remainingTon.toFixed(2)}
                       </td>
                     </tr>
@@ -675,6 +710,9 @@ export default function BackorderPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Rekomendasi Alokasi Mesin Teroptimal ({recommendationOptions.length} Opsi)</span>
                 </div>
+                {dataDate && today && dataDate !== today && (
+                  <p className="text-xs text-on-surface-variant">Rekomendasi mesin menggunakan data terkini, bukan data historis.</p>
+                )}
 
                 {recommendationOptions.map((opt, idx) => {
                   const statusMeta =

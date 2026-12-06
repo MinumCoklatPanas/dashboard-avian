@@ -177,7 +177,9 @@ body.hp-dashboard-open { overflow: hidden; }
 .hp-date-picker-field { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; color: #475569; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 #panel-hasil_produksi .hp-date-select,
 #panel-hasil_produksi .hp-daily-period-label,
-#panel-backorder #bo-velocity-select {
+#panel-backorder #bo-velocity-select,
+#panel-backorder #bo-month-select,
+#panel-backorder #bo-year-select {
   min-height: 38px;
   max-width: min(100%, 330px);
   box-sizing: border-box;
@@ -193,9 +195,13 @@ body.hp-dashboard-open { overflow: hidden; }
   text-transform: none;
 }
 #panel-hasil_produksi .hp-date-select,
-#panel-backorder #bo-velocity-select { min-width: 90px; cursor: pointer; }
+#panel-backorder #bo-velocity-select,
+#panel-backorder #bo-month-select,
+#panel-backorder #bo-year-select { min-width: 90px; cursor: pointer; }
 #panel-hasil_produksi .hp-date-select:focus-visible,
-#panel-backorder #bo-velocity-select:focus-visible { outline: 2px solid #2b6d7a; outline-offset: 2px; }
+#panel-backorder #bo-velocity-select:focus-visible,
+#panel-backorder #bo-month-select:focus-visible,
+#panel-backorder #bo-year-select:focus-visible { outline: 2px solid #2b6d7a; outline-offset: 2px; }
 #panel-hasil_produksi .hp-daily-period-label { display: inline-flex; align-items: center; white-space: nowrap; }
 
 @media (min-width: 768px) {
@@ -273,12 +279,32 @@ body.hp-dashboard-open { overflow: hidden; }
 
 #panel-backorder #bo-filter-options > div { gap: 12px 20px; }
 #panel-backorder #bo-filter-options > div > div { gap: 5px; }
+#panel-backorder #bo-filter-options > div > div > span,
+#panel-backorder #bo-filter-options > div > div > label { font-size: 9px; }
+#panel-backorder #bo-filter-options button,
+#panel-backorder #bo-family-tabs-container > span,
+#panel-backorder #bo-velocity-select,
+#panel-backorder #bo-month-select,
+#panel-backorder #bo-year-select { font-size: 10px; }
+#panel-backorder #bo-line-tabs-container {
+  min-height: 38px;
+  box-sizing: border-box;
+}
+#panel-backorder #bo-line-tabs-container button { font-size: 11px; }
+#panel-backorder #bo-line-tabs-container > button > .material-symbols-outlined { font-size: 13px; }
+#panel-backorder #bo-filter-options > div > div:has(#bo-line-tabs-container) > span {
+  min-height: 14px;
+  line-height: 14px;
+  font-size: 10px;
+}
 
 #panel-backorder .bo-filter-panel button {
   padding: 5px 10px;
   min-height: 32px;
   white-space: nowrap;
 }
+#panel-backorder .bo-filter-panel #bo-dashboard-trigger,
+#panel-backorder .bo-filter-panel #bo-filter-toggle { font-size: 10px; }
 
 #header-link-backorder.bg-primary,
 #panel-backorder .bo-filter-panel button.bg-primary,
@@ -737,6 +763,28 @@ body.hp-dashboard-open { overflow: hidden; }
     grid-column: 1;
     grid-row: 2;
     padding-top: 9px;
+  }
+
+  #panel-backorder #bo-line-tabs-container {
+    max-width: 100%;
+    height: 38px;
+    flex-wrap: nowrap;
+    padding: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #panel-backorder #bo-line-tabs-container::-webkit-scrollbar { display: none; }
+  #panel-backorder .bo-filter-panel #bo-line-tabs-container button {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+  #panel-backorder #bo-filter-options > div > div:has(#bo-line-tabs-container) > span {
+    min-height: 12px;
+    line-height: 1.1;
+    font-size: 9px;
   }
 
   #bo-dashboard-picker {

@@ -66,7 +66,8 @@ export async function GET(request) {
     const plantParam = String(searchParams.get('plant') || 'all').toLowerCase();
     const plant = VALID_PLANTS.has(plantParam) ? plantParam : 'all';
 
-    const payload = await fetchBackOrderData(plant);
+    const period = searchParams.has('period') ? searchParams.get('period') : undefined;
+    const payload = await fetchBackOrderData(plant, period);
 
     return NextResponse.json(payload, {
       status: 200,
@@ -75,6 +76,9 @@ export async function GET(request) {
       },
     });
   } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ message: error.message, code: 'INVALID_BACKORDER_PERIOD', requestId }, { status: 400, headers: { 'x-request-id': requestId } });
+    }
     const errorText = getErrorText(error);
     const classification = classifyError(errorText);
 

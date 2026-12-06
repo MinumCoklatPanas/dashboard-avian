@@ -7,11 +7,89 @@ test('date picker options respect year and week boundaries', () => {
   assert.equal(previousDay('2026-01-01'), '2025-12-31');
   assert.equal(formatProductionDate('2026-02-03'), '3 Feb 2026');
   const weeks = productionWeeks('2026-01-01');
-  assert.equal(weeks[0].value, '2025-12-29');
-  assert.match(weeks[0].label, /^W1 : 29 Des 2025 - 1 Jan 2026$/);
+  assert.equal(weeks[0].value, '2026-01-01');
+  assert.match(weeks[0].label, /^W1 : 1 Jan 2026 - 1 Jan 2026$/);
+  assert.equal(weeks[1].value, '2025-12-29');
+  assert.match(weeks[1].label, /^W1 : 29 Des 2025 - 31 Des 2025$/);
   assert.equal(productionMonths('2026', '2026-03-01').length, 3);
   assert.equal(productionMonths('2025', '2026-03-01').length, 12);
   assert.deepEqual(productionYears('2026-03-01'), ['2026', '2025', '2024', '2023']);
+});
+
+test('weekly and monthly production stop at yesterday in Jakarta', async () => {
+  const RealDate = globalThis.Date;
+  const originalFetch = globalThis.fetch;
+  const originalBase = process.env.BASE_URL;
+  const originalKey = process.env.API_KEY;
+  const requests = [];
+  let today;
+  let yesterday;
+  process.env.BASE_URL = 'https://example.test';
+  process.env.API_KEY = 'test-key';
+  globalThis.fetch = async (url, options) => {
+    const body = JSON.parse(options.body);
+    requests.push({ url, body });
+    return { ok: true, json: async () => [
+      { 'Posting Date': yesterday, 'Group Product': body.kategori, 'Product Family': 'A', ProdPlan: 10, ProdActual: 5 },
+      { 'Posting Date': today, 'Group Product': body.kategori, 'Product Family': 'A', ProdPlan: 100, ProdActual: 50 },
+    ] };
+  };
+
+  try {
+    const scenarios = [
+      { instant: '2026-12-05T18:00:00Z', today: '2026-12-06', yesterday: '2026-12-05', week: '2026-12-01', month: '2026-12', fullMonth: false },
+      { instant: '2026-11-30T18:00:00Z', today: '2026-12-01', yesterday: '2026-11-30', week: '2026-11-30', month: '2026-11', fullMonth: true },
+      { instant: '2025-12-31T18:00:00Z', today: '2026-01-01', yesterday: '2025-12-31', week: '2025-12-29', month: '2025-12', fullMonth: true },
+      { instant: '2026-03-01T18:00:00Z', today: '2026-03-02', yesterday: '2026-03-01', week: '2026-03-01', month: '2026-03', fullMonth: false },
+    ];
+    for (const scenario of scenarios) {
+      globalThis.Date = class extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [scenario.instant])); }
+      };
+      ({ today, yesterday } = scenario);
+      const options = productionWeeks(previousDay(today));
+      assert.equal(options[0].value, scenario.week);
+      assert.ok(options[0].label.endsWith(formatProductionDate(yesterday)));
+      if (today === '2026-12-06') {
+        assert.match(options[0].label, /1 Des 2026 - 5 Des 2026$/);
+        assert.match(options[1].label, /30 Nov 2026 - 30 Nov 2026$/);
+      }
+      assert.equal(productionMonths(scenario.month.slice(0, 4), yesterday).at(-1).value, scenario.month.slice(5));
+      assert.equal(productionYears(yesterday)[0], scenario.month.slice(0, 4));
+
+      requests.length = 0;
+      const weekly = await fetchWeeklyProduction('wotan');
+      assert.equal(weekly.tanggal_awal, scenario.week);
+      assert.equal(weekly.tanggal_akhir, yesterday);
+      assert.equal(weekly.lineData.pipa.columns[0].key, yesterday);
+      assert.equal(weekly.metrics.kpi.actual, '10 Ton');
+      assert.ok(requests.every(({ body }) => body.tanggal_akhir === yesterday));
+      const selectedWeekly = await fetchWeeklyProduction('wotan', { week: scenario.week });
+      assert.equal(selectedWeekly.tanggal_akhir, yesterday);
+
+      requests.length = 0;
+      const monthly = await fetchMonthlyProduction('wotan');
+      assert.equal(monthly.tanggal_awal, `${scenario.month}-01`);
+      assert.equal(monthly.tanggal_akhir, yesterday);
+      assert.equal(monthly.lineData.pipa.columns[0].key, yesterday);
+      assert.ok(requests.filter(({ url }) => url.endsWith('/daily-production')).every(({ body }) => body.tanggal_akhir === yesterday));
+      assert.equal(requests.some(({ url }) => url.endsWith('/monthly-production')), scenario.fullMonth);
+      if (!scenario.fullMonth) assert.equal(monthly.metrics.kpi.actual, '10 Ton');
+      const selectedMonthly = await fetchMonthlyProduction('wotan', { month: scenario.month });
+      assert.equal(selectedMonthly.tanggal_akhir, yesterday);
+      if (today.slice(0, 7) !== scenario.month) {
+        await assert.rejects(fetchMonthlyProduction('wotan', { month: today.slice(0, 7) }), RangeError);
+      }
+      if (today.endsWith('-01') || today === '2026-03-02') {
+        await assert.rejects(fetchWeeklyProduction('wotan', { week: today }), RangeError);
+      }
+    }
+  } finally {
+    globalThis.Date = RealDate;
+    globalThis.fetch = originalFetch;
+    if (originalBase === undefined) delete process.env.BASE_URL; else process.env.BASE_URL = originalBase;
+    if (originalKey === undefined) delete process.env.API_KEY; else process.env.API_KEY = originalKey;
+  }
 });
 
 test('annual comparison includes January and an unfinished December in both years', async () => {
@@ -140,9 +218,16 @@ test('historical selections use matching backend ranges and reject invalid value
 
     requests.length = 0;
     const weekly = await fetchWeeklyProduction('wotan', { week: '2024-12-30' });
-    assert.equal(weekly.tanggal_akhir, '2025-01-05');
-    assert.equal(weekly.lineData.pipa.columns.length, 7);
+    assert.equal(weekly.tanggal_akhir, '2024-12-31');
+    assert.equal(weekly.lineData.pipa.columns.length, 2);
     assert.equal(requests[0].body.tanggal_awal, '2024-12-30');
+    assert.equal(requests[0].body.tanggal_akhir, '2024-12-31');
+
+    requests.length = 0;
+    const weeklySplit = await fetchWeeklyProduction('wotan', { week: '2025-01-01' });
+    assert.equal(weeklySplit.tanggal_akhir, '2025-01-05');
+    assert.equal(weeklySplit.lineData.pipa.columns.length, 5);
+    assert.equal(requests[0].body.tanggal_awal, '2025-01-01');
     assert.equal(requests[0].body.tanggal_akhir, '2025-01-05');
 
     requests.length = 0;

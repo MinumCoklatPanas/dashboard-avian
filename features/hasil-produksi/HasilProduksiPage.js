@@ -28,9 +28,10 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
 
   useEffect(() => {
     const date = jakartaToday();
+    const yesterday = previousDay(date);
     setToday(date);
-    setSelectedWeek(productionWeeks(date)[0]?.value || '');
-    setSelectedMonth(date.slice(0, 7));
+    setSelectedWeek(productionWeeks(yesterday)[0]?.value || '');
+    setSelectedMonth(yesterday.slice(0, 7));
     setSelectedYear(date.slice(0, 4));
   }, []);
 
@@ -67,13 +68,15 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
   const harianLineData = useMemo(() => getHarianProduksiLineData(factory, period), [factory, period]);
   const isYearly = period === 'yearly';
   const isBackendPeriodMode = isHasil && (period === 'daily' || period === 'weekly' || period === 'monthly' || period === 'yearly');
-  const weeks = useMemo(() => today ? productionWeeks(today) : [], [today]);
+  const yesterday = today ? previousDay(today) : '';
+  const weeks = useMemo(() => yesterday ? productionWeeks(yesterday) : [], [yesterday]);
   const years = useMemo(() => today ? productionYears(today) : [], [today]);
-  const months = useMemo(() => today ? productionMonths(selectedMonth.slice(0, 4), today) : [], [selectedMonth, today]);
+  const monthlyYears = useMemo(() => yesterday ? productionYears(yesterday) : [], [yesterday]);
+  const months = useMemo(() => yesterday ? productionMonths(selectedMonth.slice(0, 4), yesterday) : [], [selectedMonth, yesterday]);
   const selection = period === 'weekly' ? selectedWeek : period === 'monthly' ? selectedMonth : period === 'yearly' ? selectedYear : '';
   const requestKey = `${factory}:${period}:${selection}`;
   const isHistorical = !!today && (period === 'weekly' ? selectedWeek !== weeks[0]?.value
-    : period === 'monthly' ? selectedMonth !== today.slice(0, 7)
+    : period === 'monthly' ? selectedMonth !== yesterday.slice(0, 7)
       : period === 'yearly' ? selectedYear !== today.slice(0, 4) : false);
 
   useEffect(() => {
@@ -302,11 +305,11 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                   const year = event.target.value;
                   if (period === 'yearly') setSelectedYear(year);
                   else {
-                    const month = Math.min(Number(selectedMonth.slice(5, 7)), year === today.slice(0, 4) ? Number(today.slice(5, 7)) : 12);
+                    const month = Math.min(Number(selectedMonth.slice(5, 7)), year === yesterday.slice(0, 4) ? Number(yesterday.slice(5, 7)) : 12);
                     setSelectedMonth(`${year}-${String(month).padStart(2, '0')}`);
                   }
                 }}>
-                  {years.map((year) => <option key={year} value={year}>{year}</option>)}
+                  {(period === 'yearly' ? years : monthlyYears).map((year) => <option key={year} value={year}>{year}</option>)}
                 </select>
               </label>
             )}
