@@ -49,7 +49,7 @@ function LoginPageContent() {
         className="w-full max-w-[400px] rounded-[20px] border border-[#dbe4ed] bg-white p-8 shadow-[0_14px_40px_rgba(15,23,42,0.10)]"
       >
         <img
-          src="/api/power-logo"
+          src="/power-logo.png"
           alt="POWER Pipe &amp; Fitting"
           className="mx-auto mb-6 block h-auto w-[170px]"
         />

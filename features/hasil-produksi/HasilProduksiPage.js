@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { getHasilProduksiMetrics, getMachineData, getHarianProduksiLineData, periodLabel } from '../../lib/data/hasilProduksi';
 import { formatProductionDate, jakartaToday, previousDay, productionMonths, productionWeeks, productionYears } from '../../lib/data/productionPeriods';
+import { withUnavailableSelang } from '../../lib/data/productionCategories.mjs';
 import AnnualProductionSummary from './AnnualProductionSummary';
 
 export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', onChangeProduksiSubmenu }) {
@@ -127,7 +128,9 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
   const currentApiData = dailyApiData?.key === requestKey ? dailyApiData.payload : null;
   const showProductionData = !isHistorical || !!currentApiData;
   const activeMetrics = isBackendPeriodMode && currentApiData?.metrics ? currentApiData.metrics : metrics;
-  const cards = activeMetrics.cards;
+  const cards = withUnavailableSelang(factory, activeMetrics.cards, (card) => /selang$/i.test(card.title), {
+    title: 'Hasil Produksi Selang', target: '—', actual: '—', pct: '—', gap: '—', unavailable: true,
+  });
   const kpi = activeMetrics.kpi;
   const activeHarianLineData = isBackendPeriodMode && currentApiData?.lineData ? currentApiData.lineData : harianLineData;
   const formatTon = (value) => Number(value || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -157,7 +160,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
     const grouped = typeOrder
       .map((type) => {
         const items = machineData.details.filter((row) => row.type === type);
-        if (!items.length) return null;
+        if (!items.length) return factory === 'wotan' && type === 'Selang' ? { ...typeMeta[type], type, unavailable: true } : null;
 
         const statusCounts = statusOrder.reduce((acc, key) => {
           acc[key] = items.filter((m) => m.status === key).length;
@@ -181,7 +184,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
       .filter(Boolean);
 
     return grouped;
-  }, [machineData.details]);
+  }, [factory, machineData.details]);
 
   const groupedMachineDetails = useMemo(() => {
     const byType = {
@@ -433,8 +436,8 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-outline-variant/60">
                 <h3 className="font-headline-md text-xl font-black text-on-surface tracking-tight">{card.title.replace(/^Hasil Produksi\s+/i, '')}</h3>
-                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-sm font-bold font-mono border shadow-sm ${isMet ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30' : 'bg-red-500/15 text-red-600 border-red-500/30'}`}>
-                  <span className="material-symbols-outlined text-sm">{isMet ? 'trending_up' : 'trending_down'}</span> {card.pct}
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-sm font-bold font-mono border shadow-sm ${card.unavailable ? 'bg-slate-500/10 text-slate-500 border-slate-500/30' : isMet ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30' : 'bg-red-500/15 text-red-600 border-red-500/30'}`}>
+                  {!card.unavailable && <span className="material-symbols-outlined text-sm">{isMet ? 'trending_up' : 'trending_down'}</span>} {card.pct}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-3.5 mt-5">
@@ -459,11 +462,12 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
             <div className="mt-5 pt-3.5 border-t border-outline-variant/40">
               <div className="flex justify-between items-center text-xs font-mono mb-2">
                 <span className="text-on-surface-variant font-bold">Realisasi Target</span>
-                <span className={`font-black ${card.gap.startsWith('+') ? 'text-emerald-600' : 'text-red-600'}`}>Selisih: {card.gap}</span>
+                <span className={`font-black ${card.unavailable ? 'text-slate-500' : card.gap.startsWith('+') ? 'text-emerald-600' : 'text-red-600'}`}>Selisih: {card.gap}</span>
               </div>
               <div className="w-full bg-surface-container-highest rounded-full h-3 overflow-hidden p-0.5 border border-outline-variant/40">
-                <div className={`${isMet ? 'bg-emerald-500' : 'bg-red-500'} h-2 rounded-full transition-all duration-500 shadow-sm`} style={{ width: `${Math.min(pctVal, 100)}%` }} />
+                <div className={`${isMet ? 'bg-emerald-500' : 'bg-red-500'} h-2 rounded-full transition-all duration-500 shadow-sm`} style={{ width: `${card.unavailable ? 0 : Math.min(pctVal, 100)}%` }} />
               </div>
+              {card.unavailable && <p className="mt-2 text-xs font-semibold text-on-surface-variant">Data Selang belum tersedia untuk IPW.</p>}
             </div>
           </article>
             );
@@ -603,9 +607,10 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                     <span className="material-symbols-outlined text-on-surface-variant text-base">{card.icon}</span>
                     <h4 className="text-on-surface font-black tracking-wide text-xl leading-none">{card.title}</h4>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-black">{card.total} Mesin</span>
+                  <span className="px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-black">{card.unavailable ? '— Mesin' : `${card.total} Mesin`}</span>
                 </div>
 
+                {card.unavailable ? <p className="mt-6 border-t border-outline-variant/40 pt-3 text-xs font-semibold text-on-surface-variant">Data Selang belum tersedia untuk IPW.</p> : <>
                 <div className="mt-6 border-t border-outline-variant/40 pt-3">
                   <p className="text-xs font-black text-on-surface-variant uppercase">{card.statusLabel}:</p>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -643,6 +648,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                     </div>
                   </div>
                 </div>
+                </>}
               </article>
             ))}
           </div>

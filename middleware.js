@@ -4,6 +4,7 @@ const AUTH_COOKIE_NAME = 'auth_session';
 
 export function middleware(request) {
   const { pathname, search } = request.nextUrl;
+  if (pathname === '/power-logo.png') return NextResponse.next();
   const isLoggedIn = request.cookies.get(AUTH_COOKIE_NAME)?.value === '1';
   const isLoginPage = pathname === '/login';
 

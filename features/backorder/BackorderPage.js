@@ -26,6 +26,24 @@ function plantQueryValue(plant) {
   return 'all';
 }
 
+const recommendationStatuses = {
+  UNKNOWN: {
+    label: 'REPAIR',
+    badge: 'bg-red-500 text-white border-red-600',
+    card: 'border-2 border-red-400 bg-red-500/15',
+  },
+  IN_USE: {
+    label: 'PRODUKSI ITEM LAIN',
+    badge: 'bg-yellow-400 text-yellow-950 border-yellow-500',
+    card: 'border-2 border-yellow-400 bg-yellow-500/15',
+  },
+  IDLE: {
+    label: 'TIDAK BERPRODUKSI',
+    badge: 'bg-white text-slate-700 border-slate-300',
+    card: 'border-2 border-slate-200 bg-white',
+  },
+};
+
 export default function BackorderPage() {
   const [plant, setPlant] = useState('Wotan');
   const [today, setToday] = useState('');
@@ -715,6 +733,15 @@ export default function BackorderPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Rekomendasi Alokasi Mesin Teroptimal ({recommendationOptions.length} Opsi)</span>
                 </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-bold text-on-surface-variant" aria-label="Keterangan warna status mesin">
+                  <span>Keterangan:</span>
+                  {Object.values(recommendationStatuses).map((status) => (
+                    <span key={status.label} className="inline-flex items-center gap-1.5">
+                      <span aria-hidden="true" className={`h-3.5 w-3.5 rounded ${status.card}`} />
+                      {status.label}
+                    </span>
+                  ))}
+                </div>
                 {isCurrentPeriod && dataDate && today && dataDate !== today && (
                   <p className="text-xs text-on-surface-variant">Rekomendasi mesin menggunakan data terkini, bukan data historis.</p>
                 )}
@@ -722,24 +749,11 @@ export default function BackorderPage() {
                 {!isCurrentPeriod ? (
                   <p className="text-sm font-semibold text-on-surface-variant">Rekomendasi tidak tersedia untuk informasi backdate</p>
                 ) : recommendationOptions.map((opt, idx) => {
-                  const statusMeta =
-                    opt.status === 'UNKNOWN'
-                      ? {
-                          label: 'REPAIR',
-                          badge: 'bg-red-500 text-white border-red-600',
-                          card: 'border-2 border-red-400 bg-red-500/15',
-                        }
-                      : opt.status === 'IN_USE'
-                        ? {
-                            label: 'PRODUKSI ITEM LAIN',
-                            badge: 'bg-yellow-400 text-yellow-950 border-yellow-500',
-                            card: 'border-2 border-yellow-400 bg-yellow-500/15',
-                          }
-                        : {
-                            label: 'TIDAK BERPRODUKSI',
-                            badge: 'bg-white text-slate-700 border-slate-300',
-                            card: 'border-2 border-slate-200 bg-white',
-                          };
+                  const statusMeta = opt.status === 'UNKNOWN'
+                    ? recommendationStatuses.UNKNOWN
+                    : opt.status === 'IN_USE'
+                      ? recommendationStatuses.IN_USE
+                      : recommendationStatuses.IDLE;
 
                   return (
                     <div key={opt.id} className={`bo-machine-option p-4 rounded-xl ${statusMeta.card}`}>
