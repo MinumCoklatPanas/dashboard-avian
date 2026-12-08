@@ -14,6 +14,12 @@ export default function HeaderNav({ activeTab, onChangeTab }) {
           title="Kembali ke Dashboard Produksi"
           className="flex items-center gap-3 shrink-0 cursor-pointer group"
         >
+          <img
+            id="power-brand-logo"
+            src="/api/power-logo"
+            alt="POWER Pipe &amp; Fitting"
+            className="block h-[42px] w-[122px] object-contain"
+          />
           <div className="text-left min-w-0">
             <h1 className="text-xs sm:text-sm font-black text-on-surface tracking-tight leading-tight truncate">Unified Factory Command Center</h1>
             <p className="text-[10px] text-on-surface-variant font-label-mono leading-none">Pipa &amp; Fitting</p>

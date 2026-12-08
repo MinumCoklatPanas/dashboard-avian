@@ -48,9 +48,11 @@ function LoginPageContent() {
         onSubmit={handleSubmit}
         className="w-full max-w-[400px] rounded-[20px] border border-[#dbe4ed] bg-white p-8 shadow-[0_14px_40px_rgba(15,23,42,0.10)]"
       >
-        <div className="mx-auto mb-6 flex h-14 w-[170px] items-center justify-center rounded-lg border border-[#dbe4ed] bg-slate-50 text-center text-sm font-bold text-slate-700">
-          POWER Pipe &amp; Fitting
-        </div>
+        <img
+          src="/api/power-logo"
+          alt="POWER Pipe &amp; Fitting"
+          className="mx-auto mb-6 block h-auto w-[170px]"
+        />
 
         <h1 className="mb-[7px] text-[25px] font-extrabold leading-tight text-slate-900">Login Dashboard</h1>
         <p className="mb-[22px] text-[13px] text-slate-500">Masuk ke Factory Command Center</p>
