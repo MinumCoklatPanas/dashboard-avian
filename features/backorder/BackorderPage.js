@@ -268,6 +268,11 @@ export default function BackorderPage() {
     return Array.isArray(selectedSku.recommendedMachines) ? selectedSku.recommendedMachines : [];
   }, [selectedSku]);
 
+  const isCurrentPeriod = useMemo(() => {
+    if (!period || !today) return false;
+    return period === today.slice(0, 7);
+  }, [period, today]);
+
   useEffect(() => {
     setBoOthersExpanded(false);
   }, [plant, line, velocity, period]);
@@ -710,11 +715,13 @@ export default function BackorderPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Rekomendasi Alokasi Mesin Teroptimal ({recommendationOptions.length} Opsi)</span>
                 </div>
-                {dataDate && today && dataDate !== today && (
+                {isCurrentPeriod && dataDate && today && dataDate !== today && (
                   <p className="text-xs text-on-surface-variant">Rekomendasi mesin menggunakan data terkini, bukan data historis.</p>
                 )}
 
-                {recommendationOptions.map((opt, idx) => {
+                {!isCurrentPeriod ? (
+                  <p className="text-sm font-semibold text-on-surface-variant">Rekomendasi tidak tersedia untuk informasi backdate</p>
+                ) : recommendationOptions.map((opt, idx) => {
                   const statusMeta =
                     opt.status === 'UNKNOWN'
                       ? {
