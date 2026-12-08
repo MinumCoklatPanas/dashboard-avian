@@ -137,6 +137,20 @@ npm run build
 npm run start
 ```
 
+## Docker
+
+Copy `.env.example` to `.env` and set `TEMP_PASSWORD`, `BASE_URL`, and `API_KEY` to the appropriate values. The API settings are needed for live production and backorder data; they are passed at runtime and are not baked into the image. Optional backend timeout, retry, and cache settings are listed in `.env.example`.
+
+Build and start the application:
+
+```bash
+docker compose up --build -d
+```
+
+Open http://localhost:3000. Stop the application with `docker compose down`. If the backend runs on the host, `localhost` in `BASE_URL` points to the container, not the host; use a hostname reachable from the container instead.
+
+Production authentication cookies are marked `Secure`. For access from other machines, serve the application over HTTPS using a reverse proxy; plain HTTP will not retain the login cookie in normal browsers.
+
 ## Scripts
 
 - `npm run dev`
