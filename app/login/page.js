@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 function LoginPageContent() {
@@ -12,6 +12,17 @@ function LoginPageContent() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [insecureOrigin, setInsecureOrigin] = useState(false);
+  const [localhostUrl, setLocalhostUrl] = useState('');
+
+  useEffect(() => {
+    setInsecureOrigin(!window.isSecureContext);
+    if (window.location.hostname === '0.0.0.0') {
+      const url = new URL(window.location.href);
+      url.hostname = 'localhost';
+      setLocalhostUrl(url.href);
+    }
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -56,6 +67,17 @@ function LoginPageContent() {
 
         <h1 className="mb-[7px] text-[25px] font-extrabold leading-tight text-slate-900">Login Dashboard</h1>
         <p className="mb-[22px] text-[13px] text-slate-500">Masuk ke Factory Command Center</p>
+
+        {insecureOrigin && (
+          <p role="alert" className="mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            Login requires a secure connection so the browser can save the session cookie.{' '}
+            {localhostUrl ? (
+              <>For this computer, open <a className="underline" href={localhostUrl}>localhost instead</a>.</>
+            ) : (
+              'Use localhost on the server or HTTPS when accessing it from another device.'
+            )}
+          </p>
+        )}
 
         <div>
           <label htmlFor="username" className="mb-[6px] block text-[12px] font-bold text-slate-900">

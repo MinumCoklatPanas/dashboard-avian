@@ -147,7 +147,7 @@ Build and start the application:
 docker compose up --build -d
 ```
 
-Open http://localhost:3000. Stop the application with `docker compose down`. If the backend runs on the host, `localhost` in `BASE_URL` points to the container, not the host; use a hostname reachable from the container instead.
+Open http://localhost:3000 on the computer running Docker. `0.0.0.0` is a listening address, not the address to use in your browser: using http://0.0.0.0:3000 can cause a login redirect loop because the browser rejects the secure session cookie. Stop the application with `docker compose down`. If the backend runs on the host, `localhost` in `BASE_URL` points to the container, not the host; use a hostname reachable from the container instead.
 
 Production authentication cookies are marked `Secure`. For access from other machines, serve the application over HTTPS using a reverse proxy; plain HTTP will not retain the login cookie in normal browsers.
 
