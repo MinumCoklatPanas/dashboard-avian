@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fetchAnnualComparison } from '../../../../lib/server/hasilProduksiDaily';
+import { requireAccess } from '../../../../lib/server/authorize';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,6 +11,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const requestedFactory = (searchParams.get('factory') || 'all').toLowerCase();
     const factory = VALID_FACTORIES.has(requestedFactory) ? requestedFactory : 'all';
+    const denied = await requireAccess(request, 'produksi', factory);
+    if (denied) return denied;
     const result = await fetchAnnualComparison(factory, { year: searchParams.get('year') });
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

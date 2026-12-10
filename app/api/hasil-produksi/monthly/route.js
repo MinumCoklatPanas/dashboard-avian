@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fetchMonthlyProduction } from '../../../../lib/server/hasilProduksiDaily';
+import { requireAccess } from '../../../../lib/server/authorize';
 
 const VALID_FACTORIES = new Set(['all', 'wotan', 'cirebon']);
 
@@ -8,6 +9,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const factoryParam = String(searchParams.get('factory') || 'all').toLowerCase();
     const factory = VALID_FACTORIES.has(factoryParam) ? factoryParam : 'all';
+    const denied = await requireAccess(request, 'produksi', factory);
+    if (denied) return denied;
 
     const payload = await fetchMonthlyProduction(factory, { month: searchParams.get('month') });
     return NextResponse.json(payload, { status: 200 });

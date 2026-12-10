@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fetchBackOrderData } from '../../../lib/server/backorder';
+import { requireAccess } from '../../../lib/server/authorize';
 
 const VALID_PLANTS = new Set(['all', 'wotan', 'cirebon']);
 
@@ -65,6 +66,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const plantParam = String(searchParams.get('plant') || 'all').toLowerCase();
     const plant = VALID_PLANTS.has(plantParam) ? plantParam : 'all';
+    const denied = await requireAccess(request, 'backorder', plant);
+    if (denied) return denied;
 
     const period = searchParams.has('period') ? searchParams.get('period') : undefined;
     const payload = await fetchBackOrderData(plant, period);

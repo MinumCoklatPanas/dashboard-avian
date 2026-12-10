@@ -90,7 +90,7 @@ function LoginPageContent() {
             onChange={(event) => setUsername(event.target.value)}
             className="w-full rounded-[9px] border border-slate-300 px-3 py-[11px] text-sm text-slate-900 outline-none transition focus:border-[#2b6d7a] focus:ring-2 focus:ring-[#2b6d7a]/15"
             autoComplete="username"
-            placeholder="Username demo"
+            placeholder="Username"
             required
           />
         </div>
@@ -106,7 +106,7 @@ function LoginPageContent() {
             onChange={(event) => setPassword(event.target.value)}
             className="w-full rounded-[9px] border border-slate-300 px-3 py-[11px] text-sm text-slate-900 outline-none transition focus:border-[#2b6d7a] focus:ring-2 focus:ring-[#2b6d7a]/15"
             autoComplete="current-password"
-            placeholder="Password demo"
+            placeholder="Password"
             required
           />
         </div>
@@ -123,8 +123,6 @@ function LoginPageContent() {
           </svg>
           {isSubmitting ? 'Signing in...' : 'Login'}
         </button>
-
-        <p className="mt-4 text-[11px] text-slate-500">Akun demo: demo / demo123. Jangan gunakan kredensial perusahaan.</p>
       </form>
     </main>
   );

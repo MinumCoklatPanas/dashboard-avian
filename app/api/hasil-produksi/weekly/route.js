@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { fetchWeeklyProduction } from '../../../../lib/server/hasilProduksiDaily';
+import { requireAccess } from '../../../../lib/server/authorize';
 
 const VALID_FACTORIES = new Set(['all', 'wotan', 'cirebon']);
 
@@ -73,6 +74,8 @@ export async function GET(request) {
 
   try {
     const factory = VALID_FACTORIES.has(factoryParam) ? factoryParam : 'all';
+    const denied = await requireAccess(request, 'produksi', factory);
+    if (denied) return denied;
 
     const payload = await fetchWeeklyProduction(factory, { week: url.searchParams.get('week') });
     return NextResponse.json(payload, {

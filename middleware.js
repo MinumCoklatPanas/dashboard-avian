@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
+import { AUTH_COOKIE_NAME, verifySessionToken } from './lib/auth/session.mjs';
 
-const AUTH_COOKIE_NAME = 'auth_session';
-
-export function middleware(request) {
+export async function middleware(request) {
   const { pathname, search } = request.nextUrl;
   if (pathname === '/power-logo.png') return NextResponse.next();
-  const isLoggedIn = request.cookies.get(AUTH_COOKIE_NAME)?.value === '1';
+  const session = await verifySessionToken(request.cookies.get(AUTH_COOKIE_NAME)?.value);
+  const isLoggedIn = !!session;
   const isLoginPage = pathname === '/login';
 
   if (!isLoggedIn && !isLoginPage) {
@@ -16,7 +16,8 @@ export function middleware(request) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isLoggedIn && isLoginPage) {
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
+  if (isLoggedIn && (isLoginPage || (isAdminPage && !session.isAdmin))) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = '/';
     dashboardUrl.search = '';

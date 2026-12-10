@@ -1,40 +1,10 @@
-'use client';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import DashboardShell from '../components/dashboard/DashboardShell';
+import { AUTH_COOKIE_NAME, verifySessionToken } from '../lib/auth/session.mjs';
 
-import { useState } from 'react';
-import HeaderNav from '../components/dashboard/HeaderNav';
-import HasilProduksiPage from '../features/hasil-produksi/HasilProduksiPage';
-import BackorderPage from '../features/backorder/BackorderPage';
-
-export default function Page() {
-  const [activeTab, setActiveTab] = useState('hasil_produksi');
-  const [produksiSubmenu, setProduksiSubmenu] = useState('hasil_produksi');
-
-  const handleTabChange = (tab) => {
-    setActiveTab(tab === 'backorder' ? 'backorder' : 'hasil_produksi');
-  };
-
-  const handleProduksiSubmenuChange = (submenu) => {
-    setActiveTab('hasil_produksi');
-    setProduksiSubmenu(submenu);
-  };
-
-  return (
-    <main className="w-full min-h-screen bg-background flex flex-col relative transition-all duration-300">
-      <HeaderNav
-        activeTab={activeTab === 'backorder' ? activeTab : produksiSubmenu}
-        onChangeTab={handleTabChange}
-      />
-
-      <div id="main-content-area" className="p-gutter-lg max-w-[1600px] mx-auto w-full flex-1 flex flex-col">
-        {activeTab === 'backorder' ? (
-          <BackorderPage />
-        ) : (
-          <HasilProduksiPage
-            produksiSubmenu={produksiSubmenu}
-            onChangeProduksiSubmenu={handleProduksiSubmenuChange}
-          />
-        )}
-      </div>
-    </main>
-  );
+export default async function Page() {
+  const session = await verifySessionToken(cookies().get(AUTH_COOKIE_NAME)?.value);
+  if (!session) redirect('/login');
+  return <DashboardShell session={session} />;
 }

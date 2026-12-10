@@ -1,31 +1,33 @@
 import { NextResponse } from 'next/server';
-
-const AUTH_COOKIE_NAME = 'auth_session';
+import { AUTH_COOKIE_NAME, SESSION_MAX_AGE_SECONDS, createSessionToken } from '../../../lib/auth/session.mjs';
+import { getUser } from '../../../lib/server/users.mjs';
 
 export async function POST(request) {
-  const { password } = await request.json();
+  const { username, password } = await request.json();
   const expectedPassword = process.env.TEMP_PASSWORD;
 
-  if (!expectedPassword) {
+  if (!expectedPassword || !process.env.AUTH_SECRET) {
+    const missing = expectedPassword ? 'AUTH_SECRET' : 'TEMP_PASSWORD';
     return NextResponse.json(
-      { success: false, message: 'Server is missing TEMP_PASSWORD configuration.' },
+      { success: false, message: `Server is missing ${missing} configuration.` },
       { status: 500 }
     );
   }
 
-  if (password !== expectedPassword) {
-    return NextResponse.json({ success: false, message: 'Invalid password.' }, { status: 401 });
+  const user = password === expectedPassword ? getUser(String(username || '').trim()) : null;
+  if (!user) {
+    return NextResponse.json({ success: false, message: 'Invalid username or password.' }, { status: 401 });
   }
 
   const response = NextResponse.json({ success: true });
   response.cookies.set({
     name: AUTH_COOKIE_NAME,
-    value: '1',
+    value: await createSessionToken(user),
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 
   return response;

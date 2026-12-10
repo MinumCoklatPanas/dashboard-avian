@@ -7,13 +7,14 @@ import { formatProductionDate, jakartaToday, previousDay, productionMonths, prod
 import { withUnavailableSelang } from '../../lib/data/productionCategories.mjs';
 import AnnualProductionSummary from './AnnualProductionSummary';
 
-export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', onChangeProduksiSubmenu }) {
+export default function HasilProduksiPage({ allowedFactories, produksiSubmenu = 'hasil_produksi', onChangeProduksiSubmenu }) {
+  const canViewAll = allowedFactories.length > 1;
   const [period, setPeriod] = useState('monthly');
   const [today, setToday] = useState('');
   const [selectedWeek, setSelectedWeek] = useState('');
   const [selectedMonth, setSelectedMonth] = useState('');
   const [selectedYear, setSelectedYear] = useState('');
-  const [factory, setFactory] = useState('all');
+  const [factory, setFactory] = useState(canViewAll ? 'all' : allowedFactories[0]);
   const [openGroups, setOpenGroups] = useState({});
   const [openHasilSections, setOpenHasilSections] = useState({ pipa: true, fitting: true, selang: true });
   const [hpFiltersExpanded, setHpFiltersExpanded] = useState(false);
@@ -252,7 +253,7 @@ export default function HasilProduksiPage({ produksiSubmenu = 'hasil_produksi', 
                 { id: 'all', btnId: 'btn-factory-all', label: 'All', icon: 'domain' },
                 { id: 'wotan', btnId: 'btn-factory-wotan', label: 'IPW', icon: 'factory' },
                 { id: 'cirebon', btnId: 'btn-factory-cirebon', label: 'IPC', icon: 'domain' },
-              ].filter((item) => !(isPerforma && item.id === 'all')).map((item) => (
+              ].filter((item) => (item.id === 'all' ? canViewAll && !isPerforma : allowedFactories.includes(item.id))).map((item) => (
                 <button key={item.id} id={item.btnId} type="button" onClick={() => setFactory(item.id)}
                   className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all duration-200 active:scale-95 ${factory === item.id ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'}`}>
                   <span className="material-symbols-outlined text-sm">{item.icon}</span>

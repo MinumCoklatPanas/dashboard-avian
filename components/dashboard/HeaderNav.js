@@ -1,4 +1,8 @@
-export default function HeaderNav({ activeTab, onChangeTab }) {
+import Link from 'next/link';
+import { allowedSubmenus } from '../../lib/auth/permissions.mjs';
+
+export default function HeaderNav({ session, activeTab, onChangeTab }) {
+  const submenus = allowedSubmenus(session);
   const base =
     'header-tab-btn flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all shrink-0 whitespace-nowrap active:scale-95';
 
@@ -10,8 +14,8 @@ export default function HeaderNav({ activeTab, onChangeTab }) {
       <div id="header-brand-row" className="flex items-center justify-between px-4 lg:px-6 h-14 border-b border-outline-variant/50 gap-4">
         <button
           type="button"
-          onClick={() => onChangeTab('hasil_produksi')}
-          title="Kembali ke Dashboard Produksi"
+          onClick={() => onChangeTab(submenus.includes('produksi') ? 'hasil_produksi' : 'backorder')}
+          title="Kembali ke Dashboard"
           className="flex items-center gap-3 shrink-0 cursor-pointer group"
         >
           <img
@@ -23,6 +27,11 @@ export default function HeaderNav({ activeTab, onChangeTab }) {
         </button>
 
         <div className="flex items-center gap-2" id="header-utility-controls">
+          {session.isAdmin && (
+            <Link href="/admin/users" id="header-link-users" className={`${base} text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high`}>
+              Kelola User
+            </Link>
+          )}
           <div className="h-6 w-px bg-outline-variant/60" id="header-profile-divider" />
 
           <div id="profile-container" className="flex items-center gap-2.5 hover:bg-surface-container-high p-1 pr-3 rounded-full transition-colors" title="User Profile">
@@ -35,8 +44,8 @@ export default function HeaderNav({ activeTab, onChangeTab }) {
               />
             </div>
             <div className="hidden sm:flex flex-col">
-              <span id="profile-name" className="text-body-sm font-bold text-on-surface leading-tight">Alex Vance</span>
-              <span id="profile-role" className="text-[10px] font-label-mono text-on-surface-variant uppercase tracking-wider leading-none">Lead Operator</span>
+              <span id="profile-name" className="text-body-sm font-bold text-on-surface leading-tight">{session.username}</span>
+              <span id="profile-role" className="text-[10px] font-label-mono text-on-surface-variant uppercase tracking-wider leading-none">{session.isAdmin ? 'Admin' : 'User'}</span>
             </div>
           </div>
 
@@ -52,29 +61,33 @@ export default function HeaderNav({ activeTab, onChangeTab }) {
 
       <div className="w-full bg-surface-container-lowest/80 px-3 lg:px-6 relative z-40">
         <nav className="flex items-center gap-1.5 py-2 overflow-visible" id="header-nav-tabs">
-          <button
-            type="button"
-            onClick={() => onChangeTab('hasil_produksi')}
-            id="header-link-produksi"
-            className={`${base} ${(activeTab === 'hasil_produksi' || activeTab === 'performa_mesin')
-              ? 'bg-primary text-on-primary shadow-sm'
-              : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'}`}
-          >
-            <span>Produksi</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onChangeTab('backorder')}
-            id="header-link-backorder"
-            className={`${base} ${
-              activeTab === 'backorder'
+          {submenus.includes('produksi') && (
+            <button
+              type="button"
+              onClick={() => onChangeTab('hasil_produksi')}
+              id="header-link-produksi"
+              className={`${base} ${(activeTab === 'hasil_produksi' || activeTab === 'performa_mesin')
                 ? 'bg-primary text-on-primary shadow-sm'
-                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
-            }`}
-          >
-            <span>Back Order</span>
-          </button>
+                : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'}`}
+            >
+              <span>Produksi</span>
+            </button>
+          )}
+
+          {submenus.includes('backorder') && (
+            <button
+              type="button"
+              onClick={() => onChangeTab('backorder')}
+              id="header-link-backorder"
+              className={`${base} ${
+                activeTab === 'backorder'
+                  ? 'bg-primary text-on-primary shadow-sm'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high'
+              }`}
+            >
+              <span>Back Order</span>
+            </button>
+          )}
 
           <button type="button" disabled className={comingSoon} title="Belum dikonversi">
             <span className="material-symbols-outlined text-sm">fact_check</span>

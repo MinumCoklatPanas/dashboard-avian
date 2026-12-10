@@ -44,8 +44,11 @@ const recommendationStatuses = {
   },
 };
 
-export default function BackorderPage() {
-  const [plant, setPlant] = useState('Wotan');
+export default function BackorderPage({ allowedFactories }) {
+  const plantOptions = ['all', 'Wotan', 'Cirebon'].filter((p) => (
+    p === 'all' ? allowedFactories.length > 1 : allowedFactories.includes(plantQueryValue(p))
+  ));
+  const [plant, setPlant] = useState(allowedFactories.includes('wotan') ? 'Wotan' : 'Cirebon');
   const [today, setToday] = useState('');
   const [period, setPeriod] = useState('');
   const [dataDate, setDataDate] = useState('');
@@ -332,7 +335,7 @@ export default function BackorderPage() {
             <div className="flex flex-col space-y-1.5">
               <span className="text-[10px] text-on-surface-variant uppercase tracking-wider font-label-mono block font-black">Pilih Pabrik:</span>
               <div className="flex flex-wrap bg-surface-container-high p-1 rounded-xl border border-outline-variant/60 w-fit">
-                {['all', 'Wotan', 'Cirebon'].map((p) => (
+                {plantOptions.map((p) => (
               <button
                 key={p}
                 onClick={() => {
