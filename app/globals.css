@@ -1,3 +1,6 @@
+/* Must load before Tailwind, otherwise its 24px icon size overrides text-sm, text-base, etc. */
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,7 +13,7 @@ html {
   font-size: 115% !important;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   html {
     font-size: 100% !important;
   }
@@ -175,7 +178,6 @@ body.hp-dashboard-open { overflow: hidden; }
 
 .hp-date-picker-group { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
 .hp-date-picker-field { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; color: #475569; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
-#panel-hasil_produksi .hp-date-select,
 #panel-hasil_produksi .hp-daily-period-label,
 #panel-backorder #bo-velocity-select,
 #panel-backorder #bo-month-select,
@@ -194,15 +196,58 @@ body.hp-dashboard-open { overflow: hidden; }
   letter-spacing: normal;
   text-transform: none;
 }
-#panel-hasil_produksi .hp-date-select,
 #panel-backorder #bo-velocity-select,
 #panel-backorder #bo-month-select,
 #panel-backorder #bo-year-select { min-width: 90px; cursor: pointer; }
-#panel-hasil_produksi .hp-date-select:focus-visible,
 #panel-backorder #bo-velocity-select:focus-visible,
 #panel-backorder #bo-month-select:focus-visible,
 #panel-backorder #bo-year-select:focus-visible { outline: 2px solid #2b6d7a; outline-offset: 2px; }
 #panel-hasil_produksi .hp-daily-period-label { display: inline-flex; align-items: center; white-space: nowrap; }
+
+#hp-filter-options .hp-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  min-width: 90px;
+  max-width: min(100%, 330px);
+  border: 1px solid #8eabb5;
+  border-radius: 10px;
+  background: #e6f2f5;
+  color: #2b5868;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+.hp-dropdown-trigger:focus-visible, .hp-dropdown-option:focus-visible { outline: 2px solid #2b6d7a; outline-offset: 2px; }
+.hp-dropdown-option:focus-visible { outline-offset: -2px; }
+.hp-dropdown-trigger .material-symbols-outlined { font-size: 16px; }
+.hp-dropdown-menu {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(330px, calc(100vw - 32px));
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #dbe4ed;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, .16);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.hp-dropdown-option { display: block; width: 100%; border-radius: 6px; background: #fff; color: #1f2937; text-align: left; white-space: nowrap; cursor: pointer; }
+.hp-dropdown-option:hover, .hp-dropdown-option[aria-selected='true'] { background: #e6f2f5; color: #2b5868; }
+#hp-filter-toggle-period { color: #516076; font-size: 11px; font-weight: 700; }
 
 @media (min-width: 768px) {
   #hp-date-picker-group.hp-date-picker-daily { align-self: flex-end; margin-bottom: 3px; }
@@ -415,6 +460,11 @@ body.hp-dashboard-open { overflow: hidden; }
 #panel-hasil_produksi .hp-production-table-panel .material-symbols-outlined:not(button > .material-symbols-outlined) { display: none; }
 #panel-hasil_produksi .hp-production-table-panel h4 { color: #0f172a; }
 
+#panel-hasil_produksi .hp-parameter-card.hp-parameter-unavailable { background: #f1f3f6; border-color: #cbd5e1; color: #64748b; }
+#panel-hasil_produksi .hp-parameter-unavailable h3,
+#panel-hasil_produksi .hp-parameter-unavailable h4 { color: #64748b; }
+#panel-hasil_produksi .hp-parameter-unavailable .grid-cols-2 > div { background: #e5e7eb; border-color: #cbd5e1; }
+
 .hp-annual-summary { background: #fff; border: 1px solid #dbe4ed; border-radius: 16px; padding: 22px; box-shadow: 0 2px 8px rgba(15, 23, 42, .035); }
 .hp-annual-heading { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
 .hp-annual-heading h3 { color: #0f172a; font-size: 20px; font-weight: 800; line-height: 1.25; }
@@ -424,30 +474,41 @@ body.hp-dashboard-open { overflow: hidden; }
 .hp-annual-category-head { padding: 13px 15px; border-bottom: 1px solid #f1f5f9; }
 .hp-annual-category-head h4 { color: #0f172a; font-size: 13px; font-weight: 800; }
 .hp-annual-current { padding: 14px 15px; border-bottom: 1px solid #e2e8f0; background: #eaf5f7; }
-.hp-annual-ytd-label { display: block; margin-bottom: 7px; color: #2b6d7a; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.hp-annual-ytd-label { display: block; margin-bottom: 7px; color: #2b6d7a; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .hp-annual-current-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 .hp-annual-current-grid > div { min-width: 0; display: flex; flex-direction: column; }
 .hp-annual-current-grid > div:last-child { padding-left: 14px; border-left: 1px solid #cbdfe5; text-align: right; }
-.hp-annual-metric-period { color: #475569; font-size: 11px; font-weight: 600; }
-.hp-annual-metric-value { margin-top: 6px; color: #0f172a; font-size: 19px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.hp-annual-change { margin-top: 8px; text-align: right; font-size: 13px; font-weight: 800; }
+.hp-annual-metric-period { display: flex; min-height: 32px; align-items: flex-end; color: #475569; font-size: 11px; line-height: 1.35; font-weight: 600; }
+.hp-annual-metric-value { display: flex; flex-wrap: wrap; min-height: 30px; align-items: center; column-gap: 5px; color: #0f172a; font-size: 19px; line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.hp-annual-current-grid > div:last-child .hp-annual-metric-period,
+.hp-annual-current-grid > div:last-child .hp-annual-metric-value { justify-content: flex-end; }
+.hp-annual-metric-value small { font-size: 11px; font-weight: 700; color: #64748b; }
+.hp-annual-change { margin-top: 8px; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .hp-annual-history-label { padding: 9px 15px 7px; color: #475569; font-size: 11px; font-weight: 800; }
 .hp-annual-category table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.hp-annual-category thead th { padding: 11px 9px; background: #f8fafc; color: #64748b; font-size: 10px; text-align: right; text-transform: uppercase; }
+.hp-annual-category thead th { padding: 11px 9px; background: #f8fafc; color: #64748b; font-size: 10px; font-weight: 800; letter-spacing: .025em; text-align: right; text-transform: uppercase; white-space: nowrap; }
 .hp-annual-category thead th:first-child, .hp-annual-category tbody th { text-align: left; }
 .hp-annual-category tbody th, .hp-annual-category td { padding: 10px 9px; border-top: 1px solid #f1f5f9; font-variant-numeric: tabular-nums; }
+.hp-annual-category tbody th { color: #334155; font-weight: 900; }
 .hp-annual-category td { text-align: right; white-space: nowrap; }
+.hp-annual-category tbody tr { transition: background .15s ease; }
+.hp-annual-category tbody tr:hover { background: #eff7f9; }
+.hp-annual-empty { background: #f8fafc; color: #64748b; }
+.hp-annual-empty .hp-annual-current { background: #f1f5f9; }
 .hp-annual-availability { display: block; margin-top: 4px; color: #64748b; font-size: 10px; font-weight: 600; white-space: normal; }
 .hp-annual-message, .hp-annual-error { font-size: 12px; font-weight: 600; }
 .hp-annual-message { color: #64748b; }
 .hp-annual-error { color: #b91c1c; }
-@media (max-width: 767px) { .hp-annual-summary { padding: 14px; } .hp-annual-grid { grid-template-columns: 1fr; } .hp-annual-metric-value { font-size: 18px; } }
+@media (max-width: 767px) { .hp-annual-summary { padding: 14px; } .hp-annual-grid { grid-template-columns: 1fr; } .hp-annual-metric-value { font-size: 18px; } .hp-annual-category thead th, .hp-annual-category tbody th, .hp-annual-category td { padding: 10px 7px; font-size: 11px; } }
 
 #panel-hasil_produksi table.hp-fixed-family-table {
   --hp-family-width: 220px;
   table-layout: fixed !important;
   width: 100% !important;
   min-width: calc(var(--hp-family-width) + var(--hp-numeric-cols, 4) * 105px) !important;
+}
+
+#panel-hasil_produksi table.hp-fixed-family-table:not(.hp-monthly-detail-table) {
   font-size: 13px;
   line-height: 1.3;
 }
@@ -461,7 +522,7 @@ body.hp-dashboard-open { overflow: hidden; }
   max-width: none !important;
 }
 
-#panel-hasil_produksi table.hp-fixed-family-table thead th {
+#panel-hasil_produksi table.hp-fixed-family-table:not(.hp-monthly-detail-table) thead th {
   padding: 10px 8px;
   background: #f1f5f9;
   color: #475569;
@@ -469,7 +530,7 @@ body.hp-dashboard-open { overflow: hidden; }
   font-weight: 700;
 }
 
-#panel-hasil_produksi table.hp-fixed-family-table td {
+#panel-hasil_produksi table.hp-fixed-family-table:not(.hp-monthly-detail-table) td {
   padding: 9px 8px;
   font-size: 13px;
 }
@@ -494,9 +555,26 @@ body.hp-dashboard-open { overflow: hidden; }
   background: #f1f5f9;
 }
 
-#panel-hasil_produksi table.hp-fixed-family-table > tbody > tr.bg-surface-container-high > td:first-child {
+#panel-hasil_produksi table.hp-fixed-family-table > tbody > tr:is(.bg-surface-container-high, .hp-monthly-total-row) > td:first-child {
   background: #f1f5f9;
 }
+
+#panel-hasil_produksi table.hp-fixed-family-table > thead > tr:first-child > th:nth-child(2),
+#panel-hasil_produksi table.hp-fixed-family-table > thead > tr:nth-child(2) > th {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.hp-monthly-detail-table { border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.hp-monthly-detail-table thead th { padding: 12px 10px; border-bottom: 1px solid #dce4eb; border-right: 1px solid #e2e8f0; text-align: center; background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.hp-monthly-detail-table td { padding: 11px 10px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hp-monthly-detail-table thead tr:first-child > th:first-child,
+.hp-monthly-detail-table tbody td:first-child { text-align: left; }
+.hp-monthly-detail-table .hp-monthly-total-row { background: #f1f5f9; font-weight: 800; }
+.hp-monthly-actual-value { font-weight: 500; line-height: 1.3; }
+.hp-monthly-actual-value.is-achieved { color: #111827; }
+.hp-monthly-actual-value.is-below-target { color: #d13b32; }
 
 @media (min-width: 1024px) {
   #hp-all-parameter-container,
@@ -670,63 +748,10 @@ body.hp-dashboard-open { overflow: hidden; }
   #hp-period-filter-container { gap: 4px; }
   #hp-period-filter-container button { padding: 5px 7px; }
   #hp-factory-filter-container { overflow-x: auto; }
-  .hp-date-picker-group { flex-wrap: wrap; width: 100%; }
 
   #panel-hasil_produksi table.hp-fixed-family-table {
     --hp-family-width: 155px;
   }
-
-  #hp-all-kpi-summary-container,
-  #wotan-kpi-summary-container,
-  #cirebon-kpi-summary-container {
-    gap: 7px;
-  }
-
-  #hp-all-kpi-summary-container > div,
-  #wotan-kpi-summary-container > div,
-  #cirebon-kpi-summary-container > div {
-    min-height: 92px;
-    padding: 10px;
-  }
-
-  #hp-all-kpi-summary-container .hp-kpi-header,
-  #wotan-kpi-summary-container .hp-kpi-header,
-  #cirebon-kpi-summary-container .hp-kpi-header {
-    gap: 4px;
-    min-height: 26px;
-    padding-bottom: 6px;
-  }
-
-  #hp-all-kpi-summary-container .hp-kpi-header p,
-  #wotan-kpi-summary-container .hp-kpi-header p,
-  #cirebon-kpi-summary-container .hp-kpi-header p {
-    font-size: 11px;
-  }
-
-  #hp-all-kpi-summary-container h4,
-  #wotan-kpi-summary-container h4,
-  #cirebon-kpi-summary-container h4 {
-    margin-top: 11px;
-    font-size: clamp(17px, 4vw, 21px);
-  }
-
-  #hp-all-parameter-container,
-  #wotan-parameter-container,
-  #cirebon-parameter-container {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-
-  #hp-all-parameter-container > .hp-parameter-card,
-  #wotan-parameter-container > .hp-parameter-card,
-  #cirebon-parameter-container > .hp-parameter-card {
-    padding: 14px !important;
-    border-radius: 16px;
-  }
-
-  #panel-hasil_produksi .hp-parameter-card h3 { font-size: 18px; }
-  #panel-hasil_produksi .hp-parameter-card .grid-cols-2 { gap: 8px; margin-top: 10px; }
-  #panel-hasil_produksi .hp-parameter-card .grid-cols-2 > div { min-height: 78px; padding: 10px; }
-  #panel-hasil_produksi .hp-parameter-card .grid-cols-2 h4 { font-size: clamp(17px, 5vw, 22px); }
 
   #panel-backorder .bo-filter-panel {
     position: sticky;
@@ -912,6 +937,106 @@ body.hp-dashboard-open { overflow: hidden; }
   #panel-backorder #bo-back-to-list-button.is-floating-visible {
     display: inline-flex !important;
   }
+}
+
+@media (max-width: 640px) {
+  .hp-date-picker-group { flex-wrap: wrap; width: 100%; }
+  #hp-filter-options .hp-dropdown-trigger { max-width: calc(100vw - 32px); }
+
+  #hp-all-kpi-summary-container,
+  #wotan-kpi-summary-container,
+  #cirebon-kpi-summary-container {
+    gap: 7px;
+  }
+
+  #hp-all-kpi-summary-container > div,
+  #wotan-kpi-summary-container > div,
+  #cirebon-kpi-summary-container > div {
+    min-height: 92px;
+    padding: 10px;
+  }
+
+  #hp-all-kpi-summary-container .hp-kpi-header,
+  #wotan-kpi-summary-container .hp-kpi-header,
+  #cirebon-kpi-summary-container .hp-kpi-header {
+    gap: 4px;
+    min-height: 26px;
+    padding-bottom: 6px;
+  }
+
+  #hp-all-kpi-summary-container .hp-kpi-header p,
+  #wotan-kpi-summary-container .hp-kpi-header p,
+  #cirebon-kpi-summary-container .hp-kpi-header p {
+    font-size: 11px;
+  }
+
+  #hp-all-kpi-summary-container h4,
+  #wotan-kpi-summary-container h4,
+  #cirebon-kpi-summary-container h4 {
+    margin-top: 11px;
+    font-size: clamp(17px, 4vw, 21px);
+  }
+
+  #hp-all-parameter-container,
+  #wotan-parameter-container,
+  #cirebon-parameter-container {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #hp-all-parameter-container > .hp-parameter-card,
+  #wotan-parameter-container > .hp-parameter-card,
+  #cirebon-parameter-container > .hp-parameter-card {
+    padding: 14px !important;
+    border-radius: 16px;
+  }
+
+  #panel-hasil_produksi .hp-parameter-card h3 { font-size: 18px; }
+  #panel-hasil_produksi .hp-parameter-card .grid-cols-2 { gap: 8px; margin-top: 10px; }
+  #panel-hasil_produksi .hp-parameter-card .grid-cols-2 > div { min-height: 78px; padding: 10px; }
+  #panel-hasil_produksi .hp-parameter-card .grid-cols-2 h4 { font-size: clamp(17px, 5vw, 22px); }
+  #panel-hasil_produksi .hp-parameter-card > div:first-child > div:first-child { padding-bottom: 10px; }
+  #panel-hasil_produksi .hp-parameter-card > div:last-child { margin-top: 10px; padding-top: 10px; }
+}
+
+@media (max-width: 767px) {
+  #panel-hasil_produksi .p-6 { padding: 14px; }
+}
+
+@media (max-width: 420px) {
+  #main-content-area:has(> #panel-hasil_produksi) { padding: 10px !important; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1024px) {
+  #hp-sticky-bar { top: 98px; padding: 5px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #hp-filter-toggle {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1;
+    width: 100%;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border: 1px solid #cbe7eb;
+    border-radius: 9px;
+    background: #e2f2f4;
+    color: #2b6d7a;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  #hp-dashboard-picker { grid-column: 2; grid-row: 1; padding: 0; border: 0; }
+  #hp-dashboard-trigger { width: 100%; min-height: 32px; justify-content: center; padding: 4px 7px; font-size: 10px; }
+  #hp-dashboard-trigger-desktop { display: none; }
+  #hp-dashboard-trigger-mobile { display: inline; }
+  #hp-filter-options { display: none; grid-column: 1 / -1; grid-row: 2; }
+  #hp-sticky-bar.hp-filters-expanded #hp-filter-options {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .hp-dropdown-menu { max-height: 140px; }
 }
 
   #header-nav-tabs button:disabled {

@@ -128,7 +128,7 @@ The app uses a simple feature-oriented split:
 
 - Visual style is carried from legacy dashboard.
 - Tailwind tokens/theme are defined in `tailwind.config.js`.
-- Material Symbols font is loaded in `app/layout.js`.
+- Material Symbols font is imported at the top of `app/globals.css`, before Tailwind, so Tailwind size classes apply to icons.
 
 ## Local development
 

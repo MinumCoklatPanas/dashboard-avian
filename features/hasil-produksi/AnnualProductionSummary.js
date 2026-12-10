@@ -8,7 +8,7 @@ const CATEGORIES = { pipa: { label: 'Pipa', color: '#2b6d7a' }, fitting: { label
 const factoryLabels = { all: 'Gabungan IPW + IPC', wotan: 'IPW · AAIP Wotan', cirebon: 'IPC · AAIP Cirebon' };
 
 function formatTon(value) {
-  return value == null ? '—' : `${value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Ton`;
+  return value == null ? '—' : value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function complete(data) {
@@ -71,23 +71,21 @@ export default function AnnualProductionSummary({ factory, year }) {
             const growth = comparable && category.previous.actual !== 0
               ? ((category.current.actual - category.previous.actual) / category.previous.actual) * 100 : null;
             const growthLabel = growth == null ? '—' : `${growth > 0 ? '+' : ''}${growth.toFixed(1)}%`;
-            const growthColor = growth == null ? 'text-slate-500' : growth >= 0 ? 'text-emerald-700' : 'text-red-600';
+            const growthColor = growth == null ? 'text-slate-400' : growth >= 0 ? 'text-emerald-700' : 'text-rose-600';
             return (
-              <article className="hp-annual-category" key={category.key}>
-                <div className="hp-annual-category-head" style={{ borderLeft: `4px solid ${meta.color}` }}><h4>{meta.label}</h4></div>
+              <article className={`hp-annual-category ${category.unavailable ? 'hp-annual-empty' : ''}`} key={category.key}>
+                <div className="hp-annual-category-head" style={category.unavailable ? undefined : { borderLeft: `4px solid ${meta.color}` }}><h4>{meta.label}</h4></div>
                 <div className="hp-annual-current">
                   <span className="hp-annual-ytd-label">YTD · {period}</span>
                   <div className="hp-annual-current-grid">
                     {[{ year: data.previousYear, value: category.previous }, { year: data.year, value: category.current }].map(({ year: valueYear, value }) => (
                       <div key={valueYear}>
                         <span className="hp-annual-metric-period">{period} {valueYear}</span>
-                        <strong className="hp-annual-metric-value">{formatTon(value?.actual)}</strong>
+                        <strong className="hp-annual-metric-value">{formatTon(value?.actual)}{value?.actual != null && <small>Ton</small>}</strong>
                         {availability(value) && <span className="hp-annual-availability">{availability(value)}</span>}
+                        {valueYear === data.year && <span className={`hp-annual-change ${growthColor}`} aria-label={`Perubahan terhadap periode sebelumnya ${growthLabel}`}>{growthLabel}</span>}
                       </div>
                     ))}
-                  </div>
-                  <div className={`hp-annual-change ${growthColor}`}>
-                    YoY: {growthLabel}
                   </div>
                   {category.unavailable && <span className="hp-annual-availability">Data Selang belum tersedia untuk IPW.</span>}
                 </div>
@@ -99,9 +97,9 @@ export default function AnnualProductionSummary({ factory, year }) {
                       {[{ year: data.year, value: category.currentAnnual, end: data.currentYearEndMonth }, { year: data.previousYear, value: category.previousAnnual, end: 12 }].map(({ year: valueYear, value, end }) => (
                         <tr key={valueYear}>
                           <th scope="row">{valueYear}{end < 12 ? ` (Jan–${MONTHS[end - 1]})` : ''}</th>
-                          <td>{formatTon(value?.target)}{availability(value) && <span className="hp-annual-availability">{availability(value)}</span>}</td>
-                          <td>{formatTon(value?.actual)}</td>
-                          <td className={valueYear === data.year ? growthColor : 'text-slate-500'}>{valueYear === data.year ? growthLabel : '—'}</td>
+                          <td className="font-bold text-slate-600">{formatTon(value?.target)}{availability(value) && <span className="hp-annual-availability">{availability(value)}</span>}</td>
+                          <td className="font-black text-slate-900">{formatTon(value?.actual)}</td>
+                          <td className={`font-black ${valueYear === data.year ? growthColor : 'text-slate-400'}`}>{valueYear === data.year ? growthLabel : '—'}</td>
                         </tr>
                       ))}
                     </tbody>

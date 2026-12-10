@@ -7,7 +7,7 @@ export default function HeaderNav({ session, activeTab, onChangeTab }) {
     'header-tab-btn flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all shrink-0 whitespace-nowrap active:scale-95';
 
   const comingSoon =
-    'header-tab-btn flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all shrink-0 whitespace-nowrap text-on-surface-variant/70 bg-surface-container-low cursor-not-allowed';
+    'header-tab-btn flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold font-label-mono transition-all shrink-0 whitespace-nowrap text-on-surface-variant cursor-not-allowed';
 
   return (
     <header className="sticky top-0 z-50 w-full bg-surface border-b border-outline-variant shadow-sm select-none">
@@ -36,12 +36,7 @@ export default function HeaderNav({ session, activeTab, onChangeTab }) {
 
           <div id="profile-container" className="flex items-center gap-2.5 hover:bg-surface-container-high p-1 pr-3 rounded-full transition-colors" title="User Profile">
             <div className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center overflow-hidden border border-outline-variant shrink-0">
-              <img
-                className="w-full h-full object-cover"
-                id="profile-img"
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBkCJ1qyZpSjcXD2NNmwpoMH6gsIw5V-yxqNRfTIPNPN9Ud_TkMh1n7ElYE5x5CmvRERiznMgdYCpaPw4c8tJCbdKbrmhJtK4ya1U89D0FDPTIwH79wwTV8j61Ry1T60N4Pv3twc1YWIfRqngJPv5yenOJ7KJXQikJ9HeHLvsQ07bJnRejt5BhgH9NyMNlTHTSFhq2eyiulflWLIQLCdrEbfVVsMu3j3wrMz3U_b5SyDylUfZetUAbfI6eruzrSCbCxvE7Dh_vgP3O6"
-                alt="User Profile"
-              />
+              <span id="profile-initial" aria-hidden="true" className="text-[13px] font-extrabold text-[#2b6d7a]">{session.username.charAt(0).toUpperCase()}</span>
             </div>
             <div className="hidden sm:flex flex-col">
               <span id="profile-name" className="text-body-sm font-bold text-on-surface leading-tight">{session.username}</span>
