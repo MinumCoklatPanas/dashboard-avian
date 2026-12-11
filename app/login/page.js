@@ -40,14 +40,14 @@ function LoginPageContent() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setError(data.message || 'Login failed.');
+        setError(data.message || 'Login failed because of a server error. Please try again in a few minutes.');
         return;
       }
 
       router.replace(nextPath);
       router.refresh();
     } catch {
-      setError('Unexpected error while logging in.');
+      setError('Could not reach the dashboard server. Please check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }

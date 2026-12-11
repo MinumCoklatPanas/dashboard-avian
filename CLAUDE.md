@@ -31,7 +31,7 @@ This means production build is permissive for lint/type issues.
 
 ## Auth model
 
-- Login (`/login`, `POST /api/login`) needs a username from the SQLite `users` table plus the shared `TEMP_PASSWORD`. There are no per-user passwords yet, so anyone with the shared password can log in as an admin.
+- Login (`/login`, `POST /api/login`) first needs a username from the SQLite `users` table. The user `admin` is then checked against `ADMIN_PASSWORD`; every other user (including other admins) is checked by the external login API (`lib/server/checkLogin.mjs`), which receives the password encrypted with `CIPHER_KEY`. If that API fails, login returns `502`.
 - `users` table: `username` (text, case-insensitive), `isAdmin` (0/1), `permissions` (JSON array text). It is created on first use, with an `admin` user if empty.
 - Permissions are `<submenu>:<factory>`: `produksi:IPW`, `produksi:IPC`, `backorder:IPW`, `backorder:IPC`. The "All" factory view needs both factories. Admins can see everything.
 - Cookie `auth_session` is an HMAC-signed copy of `username`, `isAdmin` and `permissions`, valid for 7 days. Permission changes and user deletion therefore apply at the next login.
@@ -44,11 +44,14 @@ This means production build is permissive for lint/type issues.
 Create `.env.local` (or `.env`):
 
 ```env
-TEMP_PASSWORD=your-password-here
+ADMIN_PASSWORD=your-password-here
 AUTH_SECRET=long-random-value
+LOGIN_URL=https://example.com/api/v1/check-login
+API_KEY=your-api-key
+CIPHER_KEY=base64-of-32-bytes
 ```
 
-Login returns `500` if either is missing. Generate `AUTH_SECRET` with `openssl rand -hex 32`; changing it logs everyone out. Optional `DB_PATH` sets the database file (default `data/dashboard.sqlite`).
+Login returns `500` if `AUTH_SECRET` is missing, or `ADMIN_PASSWORD` when logging in as `admin`. The other three are only needed for non-`admin` logins, which return `502` without them. Generate `AUTH_SECRET` with `openssl rand -hex 32`; changing it logs everyone out. Optional `DB_PATH` sets the database file (default `data/dashboard.sqlite`).
 
 ## Main routes
 
@@ -115,7 +118,7 @@ The app uses a simple feature-oriented split:
   - SQLite access (`better-sqlite3`), first-admin creation, last-admin protection
 
 - `app/api/login/route.js`
-  - validates username and `TEMP_PASSWORD`
+  - validates username against SQLite, then the password (`ADMIN_PASSWORD` for `admin`, login API for others)
   - sets signed auth cookie
 
 ## Data status
@@ -150,7 +153,7 @@ npm run start
 
 ## Docker
 
-Copy `.env.example` to `.env` and set `TEMP_PASSWORD`, `AUTH_SECRET`, `BASE_URL`, and `API_KEY` to the appropriate values. The API settings are needed for live production and backorder data; they are passed at runtime and are not baked into the image. Optional backend timeout, retry, and cache settings are listed in `.env.example`.
+Copy `.env.example` to `.env` and set `ADMIN_PASSWORD`, `AUTH_SECRET`, `BASE_URL`, `API_KEY`, `LOGIN_URL`, and `CIPHER_KEY` to the appropriate values. The API settings are needed for live production and backorder data; they are passed at runtime and are not baked into the image. Optional backend timeout, retry, and cache settings are listed in `.env.example`.
 
 Build and start the application:
 
@@ -172,12 +175,12 @@ Production authentication cookies are marked `Secure`. For access from other mac
 ## Known limitations
 
 - Only Produksi + Back Order modules are converted.
-- Authentication is intentionally minimal (named users, but one shared password).
+- Passwords are checked by an external login API, except for `admin`, which uses one password from the environment.
 - Some TypeScript scaffolding files exist, but current feature implementation is JS-centric.
 
 ## Suggested next improvements
 
 1. Replace mock data with API integration layer.
-2. Harden auth (per-user hashed passwords, audit).
+2. Harden auth (rate limiting, audit).
 3. Enable stricter CI by removing build-time lint/type ignores.
 4. Convert shared models/data helpers to TypeScript for safer refactors.
