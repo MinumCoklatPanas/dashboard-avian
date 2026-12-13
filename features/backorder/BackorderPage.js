@@ -26,6 +26,20 @@ function plantQueryValue(plant) {
   return 'all';
 }
 
+function sumMouldCounts(items, key) {
+  const values = items.map((item) => item[key]).filter((value) => typeof value === 'number');
+  return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) : null;
+}
+
+function MouldFraction({ total, prod }) {
+  if (typeof total !== 'number' && typeof prod !== 'number') return '-';
+  return (
+    <span className="whitespace-nowrap">
+      {typeof total === 'number' ? total : '-'}/{typeof prod === 'number' ? prod : '-'}
+    </span>
+  );
+}
+
 const recommendationStatuses = {
   UNKNOWN: {
     label: 'REPAIR',
@@ -53,6 +67,7 @@ export default function BackorderPage({ allowedFactories }) {
   const [period, setPeriod] = useState('');
   const [dataDate, setDataDate] = useState('');
   const [line, setLine] = useState('pipa');
+  const showMouldColumn = line === 'fitting';
   const [velocity, setVelocity] = useState('all');
   const [boFiltersExpanded, setBoFiltersExpanded] = useState(false);
   const [boDashboardOpen, setBoDashboardOpen] = useState(false);
@@ -523,7 +538,7 @@ export default function BackorderPage({ allowedFactories }) {
             <span id="bo-ranking-today" className="self-end sm:self-auto text-[10px] font-semibold text-on-surface-variant font-label-mono">{dataDate ? formatProductionDate(dataDate) : '—'}</span>
           </div>
           <div className="overflow-x-auto custom-scrollbar">
-            <table className="w-full text-left text-xs font-semibold min-w-0">
+            <table className={`w-full text-left text-xs font-semibold min-w-0 ${showMouldColumn ? 'bo-has-mould-column' : ''}`}>
               <thead>
                 <tr className="text-primary font-label-mono font-black uppercase border-b border-outline-variant/40 text-[10px] tracking-wider">
                   <th className="pb-2 w-8 text-center" aria-label="Urutan"></th>
@@ -531,6 +546,9 @@ export default function BackorderPage({ allowedFactories }) {
                   <th className="pb-2 text-center"><span className="block">Family Produk /</span><span className="block">Status SKU /</span><span className="block">Lokasi</span></th>
                   <th className="pb-2 text-right"><span className="block">Total BO</span><span className="block">(Ton)</span></th>
                   <th className="pb-2 text-right"><span className="block">Sisa BO</span><span className="block">(Ton)</span></th>
+                  {showMouldColumn ? (
+                    <th className="pb-2 text-center"><span className="block">Total/Prod</span><span className="block">Mould</span></th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody id="bo-top10-tbody" className="divide-y divide-outline-variant/30 font-medium">
@@ -579,6 +597,11 @@ export default function BackorderPage({ allowedFactories }) {
                       <td className="py-3 text-right font-mono font-black text-sm text-on-surface" data-mobile-label="Sisa BO (Ton)" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
                         {remainingTon.toFixed(2)}
                       </td>
+                      {showMouldColumn ? (
+                        <td className="py-3 text-center font-mono font-black text-sm text-on-surface" data-mobile-label="Total/Prod Mould">
+                          <MouldFraction total={item.mouldTotal} prod={item.mouldProd} />
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}
@@ -611,6 +634,14 @@ export default function BackorderPage({ allowedFactories }) {
                     <td className="py-3 text-right font-mono font-black text-on-surface" data-mobile-label="Sisa BO (Ton)" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
                       {rankingOthersItems.reduce((sum, row) => sum + (typeof row.remainingBoTon === 'number' ? row.remainingBoTon : row.boTon), 0).toFixed(2)}
                     </td>
+                    {showMouldColumn ? (
+                      <td className="py-3 text-center font-mono font-black text-on-surface" data-mobile-label="Total/Prod Mould">
+                        <MouldFraction
+                          total={sumMouldCounts(rankingOthersItems, 'mouldTotal')}
+                          prod={sumMouldCounts(rankingOthersItems, 'mouldProd')}
+                        />
+                      </td>
+                    ) : null}
                   </tr>
                 ) : null}
 
@@ -657,6 +688,11 @@ export default function BackorderPage({ allowedFactories }) {
                       <td className="py-3 text-right font-mono font-black text-sm text-on-surface" data-mobile-label="Sisa BO (Ton)" title="Sisa BO = BO - Σ ProdTon mesin berjalan untuk ItemNo terkait">
                         {remainingTon.toFixed(2)}
                       </td>
+                      {showMouldColumn ? (
+                        <td className="py-3 text-center font-mono font-black text-sm text-on-surface" data-mobile-label="Total/Prod Mould">
+                          <MouldFraction total={item.mouldTotal} prod={item.mouldProd} />
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}
@@ -734,9 +770,9 @@ export default function BackorderPage({ allowedFactories }) {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Rekomendasi Alokasi Mesin Teroptimal ({recommendationOptions.length} Opsi)</span>
+                  <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Rekomendasi Alokasi Mould Teroptimal ({recommendationOptions.length} Opsi)</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-bold text-on-surface-variant" aria-label="Keterangan warna status mesin">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-bold text-on-surface-variant" aria-label="Keterangan warna status mould">
                   <span>Keterangan:</span>
                   {Object.values(recommendationStatuses).map((status) => (
                     <span key={status.label} className="inline-flex items-center gap-1.5">
@@ -746,7 +782,7 @@ export default function BackorderPage({ allowedFactories }) {
                   ))}
                 </div>
                 {isCurrentPeriod && dataDate && today && dataDate !== today && (
-                  <p className="text-xs text-on-surface-variant">Rekomendasi mesin menggunakan data terkini, bukan data historis.</p>
+                  <p className="text-xs text-on-surface-variant">Rekomendasi mould menggunakan data terkini, bukan data historis.</p>
                 )}
 
                 {!isCurrentPeriod ? (
