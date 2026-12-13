@@ -36,3 +36,22 @@ test('includes other product lines in the overall total', () => {
   assert.equal(summary.total, 4);
   assert.deepEqual(summary.cards.map(({ value }) => value), [0, 0, 0]);
 });
+
+test('summarizes a single product line by SKU type', () => {
+  const summary = getBackorderSummary([
+    ...rows,
+    { line: 'pipa', velocity: 'Slow', boTon: 7 },
+    { line: 'pipa', velocity: '', boTon: 1 },
+  ], 'all', 'pipa');
+  assert.equal(summary.total, 23);
+  assert.deepEqual(summary.cards.map(({ title, value }) => [title, value]), [
+    ['Slow', 12], ['Fast', 10], ['Tanpa Status', 1],
+  ]);
+});
+
+test('applies the SKU filter within a single product line', () => {
+  const summary = getBackorderSummary(rows, 'Fast', 'fitting');
+  assert.equal(summary.total, 3);
+  assert.deepEqual(summary.cards.map(({ title, value }) => [title, value]), [['Fast', 3]]);
+  assert.deepEqual(getBackorderSummary(rows, 'all', 'selang').cards.map(({ title }) => title), ['Slow']);
+});

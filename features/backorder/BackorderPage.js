@@ -256,8 +256,8 @@ export default function BackorderPage({ allowedFactories }) {
   }, [velocityOptions, velocity]);
 
   const { total: totalTon, cards: volumeCards } = useMemo(
-    () => getBackorderSummary(backOrderRows, velocity),
-    [backOrderRows, velocity],
+    () => getBackorderSummary(backOrderRows, velocity, line),
+    [backOrderRows, velocity, line],
   );
 
   const sortedTopRanking = useMemo(() => [...velocityFilteredLineData].sort((a, b) => b.boTon - a.boTon), [velocityFilteredLineData]);
@@ -502,7 +502,7 @@ export default function BackorderPage({ allowedFactories }) {
         <article className="bg-surface-container border-2 border-slate-500/30 p-5 rounded-2xl shadow-sm flex flex-col justify-between">
           <div className="flex items-center gap-1.5 pb-3 border-b border-outline-variant/60 text-xs font-black text-slate-600 uppercase font-label-mono">
             <span className="material-symbols-outlined text-base">pending_actions</span>
-            Total Back Order (All)
+            Total Back Order ({line === 'all' ? 'All' : line.charAt(0).toUpperCase() + line.slice(1)})
           </div>
           <div className="mt-4">
             <span className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider block mb-1">Volume Back Order:</span>
@@ -512,7 +512,7 @@ export default function BackorderPage({ allowedFactories }) {
 
         {volumeCards.map((card) => {
           return (
-            <article key={card.title} className="bg-surface-container border-2 border-slate-500/30 p-5 rounded-2xl shadow-sm transition-all duration-300 hover:scale-[1.02] flex flex-col justify-between">
+            <article key={card.key} className="bg-surface-container border-2 border-slate-500/30 p-5 rounded-2xl shadow-sm transition-all duration-300 hover:scale-[1.02] flex flex-col justify-between">
               <div className="flex items-center justify-between pb-3 border-b border-outline-variant/60">
                 <span className="text-xs font-black text-slate-600 uppercase font-label-mono flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-base">{card.icon}</span>
