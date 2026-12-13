@@ -1,15 +1,37 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import HeaderNav from './HeaderNav';
 import HasilProduksiPage from '../../features/hasil-produksi/HasilProduksiPage';
 import BackorderPage from '../../features/backorder/BackorderPage';
 import { allowedFactories, allowedSubmenus } from '../../lib/auth/permissions.mjs';
 
-export default function DashboardShell({ session }) {
+const PRODUKSI_SUBMENUS = ['hasil_produksi', 'performa_mesin'];
+
+// Pick the starting tab from the URL (?tab=...), falling back to the first page the user may see.
+function resolveInitialTab(initialTab, submenus) {
+  const canProduksi = submenus.includes('produksi');
+  const canBackorder = submenus.includes('backorder');
+  if (initialTab === 'backorder' && canBackorder) return 'backorder';
+  if (PRODUKSI_SUBMENUS.includes(initialTab) && canProduksi) return initialTab;
+  return canProduksi ? 'hasil_produksi' : 'backorder';
+}
+
+export default function DashboardShell({ session, initialTab }) {
   const submenus = allowedSubmenus(session);
-  const [activeTab, setActiveTab] = useState(submenus.includes('produksi') ? 'hasil_produksi' : 'backorder');
-  const [produksiSubmenu, setProduksiSubmenu] = useState('hasil_produksi');
+  const startTab = resolveInitialTab(initialTab, submenus);
+  const [activeTab, setActiveTab] = useState(startTab === 'backorder' ? 'backorder' : 'hasil_produksi');
+  const [produksiSubmenu, setProduksiSubmenu] = useState(startTab === 'backorder' ? 'hasil_produksi' : startTab);
+  const currentPage = activeTab === 'backorder' ? 'backorder' : produksiSubmenu;
+
+  // Keep the current page in the URL so a refresh returns to it.
+  useEffect(() => {
+    if (submenus.length === 0) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('tab') === currentPage) return;
+    url.searchParams.set('tab', currentPage);
+    window.history.replaceState(window.history.state, '', url);
+  }, [currentPage, submenus.length]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab === 'backorder' ? 'backorder' : 'hasil_produksi');
@@ -24,7 +46,7 @@ export default function DashboardShell({ session }) {
     <main className="w-full min-h-screen bg-background flex flex-col relative transition-all duration-300">
       <HeaderNav
         session={session}
-        activeTab={activeTab === 'backorder' ? activeTab : produksiSubmenu}
+        activeTab={currentPage}
         onChangeTab={handleTabChange}
       />
 
