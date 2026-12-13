@@ -2,18 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getBackorderLineData, getBackorderSummary } from '../../lib/data/backorderSummary.mjs';
+import { getBackorderLineData, getBackorderSummary, iconByCategory } from '../../lib/data/backorderSummary.mjs';
 import { formatProductionDate, productionMonths, productionYears } from '../../lib/data/productionPeriods';
 import { jakartaBackorderToday } from '../../lib/data/backorderPeriods.mjs';
-
-function iconByCategory(category) {
-  const normalized = String(category || '').trim().toUpperCase();
-  if (normalized === 'POWER') return 'power';
-  if (normalized === 'POWER MAX') return 'bolt';
-  if (normalized === 'QUAD') return 'view_in_ar';
-  if (normalized === 'SELANG') return 'water';
-  return 'category';
-}
 
 function themeByIndex(index) {
   const themes = ['blue', 'amber', 'purple', 'cyan', 'indigo'];
