@@ -317,7 +317,7 @@ export default function BackorderPage({ allowedFactories }) {
         <div className="flex flex-wrap items-center gap-2.5 select-none lg:self-center">
           <div className="bg-surface-container-high border border-outline-variant rounded-xl px-3 py-2 flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[13px]">calendar_month</span>
-            <span className="font-label-mono text-on-surface-variant text-[10px] uppercase">Periode:</span>
+            <span className="font-label-mono text-on-surface-variant text-[10px] uppercase">Last Update:</span>
             <span className="font-label-mono text-on-surface font-bold text-xs">{dataDate ? formatProductionDate(dataDate) : '—'}</span>
           </div>
         </div>
