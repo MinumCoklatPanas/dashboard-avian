@@ -89,10 +89,10 @@ export default function AnnualProductionSummary({ factory, year }) {
                   </div>
                   {category.unavailable && <span className="hp-annual-availability">Data Selang belum tersedia untuk IPW.</span>}
                 </div>
-                <div className="hp-annual-history-label">Tahun Kalender (Ton)</div>
+                <div className="hp-annual-history-label">Tahun Kalender Full Year</div>
                 <div className="overflow-x-auto custom-scrollbar">
                   <table aria-label={`Rekap tahunan ${meta.label}`}>
-                    <thead><tr><th>Tahun</th><th>Target</th><th>Aktual</th><th>YoY {period}</th></tr></thead>
+                    <thead><tr><th>Tahun</th><th>Target</th><th>Aktual</th><th>YoY</th></tr></thead>
                     <tbody>
                       {[{ year: data.year, value: category.currentAnnual, end: data.currentYearEndMonth }, { year: data.previousYear, value: category.previousAnnual, end: 12 }].map(({ year: valueYear, value, end }) => (
                         <tr key={valueYear}>

@@ -1,3 +1,3 @@
-export function GET(request) {
-  return Response.redirect(new URL('/power-logo.png', request.url), 308);
+export function GET() {
+  return new Response(null, { status: 308, headers: { Location: '/power-logo.png' } });
 }
