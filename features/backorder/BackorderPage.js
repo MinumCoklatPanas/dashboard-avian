@@ -717,6 +717,9 @@ export default function BackorderPage({ allowedFactories }) {
             </div>
           ) : (
             <div id="bo-recomm-container" className="space-y-4 text-sm">
+              <p className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">
+                Data alokasi yang ditampilkan adalah informasi H+2 dari PPIC
+              </p>
               <div className="bg-surface-container-high/40 p-4 rounded-xl border border-outline-variant/40">
                 <span className="text-[11px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono block">SKU Prioritas Utama</span>
                 <h5 className="text-base font-black text-on-surface mt-1">{selectedSku.desc}</h5>
