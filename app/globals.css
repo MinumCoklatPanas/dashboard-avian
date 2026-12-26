@@ -1164,3 +1164,33 @@ body.hp-dashboard-open { overflow: hidden; }
       height: 34px;
     }
   }
+
+/* Back Order: BO Family & Tipe SKU view */
+#panel-backorder #bo-line-tabs-container button:disabled {
+  opacity: .45;
+  color: #64748b;
+  background: #e2e8f0;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+#bo-family-table { table-layout: fixed; width: 100%; }
+#bo-family-table th:first-child, #bo-family-table td:first-child { width: 52%; overflow-wrap: anywhere; }
+#bo-family-table.bo-family-cols-1 th:first-child, #bo-family-table.bo-family-cols-1 td:first-child { width: 60%; }
+#bo-family-table td.bo-family-label { padding-left: calc(12px + var(--bo-family-level, 0) * 18px); }
+@media (max-width: 767px) {
+  #bo-family-view > div:first-child { padding: 10px; }
+  #bo-family-table { font-size: 10px; }
+  #bo-family-table th, #bo-family-table td { padding: 6px 3px; line-height: 1.25; }
+  #bo-family-table thead th {
+    padding: 12px 5px;
+    font-size: 11px;
+    line-height: 1.3;
+    font-weight: 900;
+    letter-spacing: .025em;
+    color: #2b6d7a;
+    background: #e2f2f4;
+  }
+  #bo-family-table th:first-child, #bo-family-table td:first-child { width: 49%; }
+  #bo-family-table td.bo-family-label { padding-left: calc(4px + var(--bo-family-level, 0) * 6px); }
+  #bo-family-table td:first-child button { white-space: normal; }
+}

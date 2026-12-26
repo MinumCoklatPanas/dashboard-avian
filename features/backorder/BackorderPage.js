@@ -2,14 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getBackorderLineData, getBackorderSummary, iconByCategory } from '../../lib/data/backorderSummary.mjs';
+import { getBackorderLineData, getBackorderSummary } from '../../lib/data/backorderSummary.mjs';
 import { formatProductionDate, productionMonths, productionYears } from '../../lib/data/productionPeriods';
 import { jakartaBackorderToday } from '../../lib/data/backorderPeriods.mjs';
-
-function themeByIndex(index) {
-  const themes = ['blue', 'amber', 'purple', 'cyan', 'indigo'];
-  return themes[index % themes.length];
-}
+import BackorderFamilyView from './BackorderFamilyView';
 
 function plantQueryValue(plant) {
   if (plant === 'Wotan') return 'wotan';
@@ -62,6 +58,8 @@ export default function BackorderPage({ allowedFactories }) {
   const [velocity, setVelocity] = useState('all');
   const [boFiltersExpanded, setBoFiltersExpanded] = useState(false);
   const [boDashboardOpen, setBoDashboardOpen] = useState(false);
+  const [boView, setBoView] = useState('summary');
+  const isFamilyView = boView === 'family';
   const [dashboardMenuPosition, setDashboardMenuPosition] = useState({});
   const dashboardTriggerRef = useRef(null);
   const [boRecommendationFocused, setBoRecommendationFocused] = useState(false);
@@ -139,6 +137,18 @@ export default function BackorderPage({ allowedFactories }) {
   const handleTopSkuRowClick = (skuId) => {
     setSelectedRecommendationId(skuId);
     focusRecommendationSection();
+  };
+
+  // Like the legacy dashboard, the family view starts from all plants and every SKU status.
+  const handleBoViewChange = (view) => {
+    setBoDashboardOpen(false);
+    setBoFiltersExpanded(false);
+    if (view === boView) return;
+    setBoView(view);
+    if (view === 'family') {
+      setVelocity('all');
+      if (plantOptions.includes('all')) setPlant('all');
+    }
   };
 
   const toggleBoOthers = () => {
@@ -231,16 +241,19 @@ export default function BackorderPage({ allowedFactories }) {
     return getBackorderLineData(backOrderRows, line);
   }, [backOrderRows, line]);
 
+  // The family view always covers every product line.
+  const scopeRows = isFamilyView ? backOrderRows : activeLineData;
+
   const velocityFilteredLineData = useMemo(() => {
-    return activeLineData
+    return scopeRows
       .filter((item) => (velocity === 'all' ? true : item.velocity === velocity))
       .sort((a, b) => b.boTon - a.boTon);
-  }, [activeLineData, velocity]);
+  }, [scopeRows, velocity]);
 
   const velocityOptions = useMemo(() => {
-    const unique = Array.from(new Set(activeLineData.map((item) => item.velocity).filter(Boolean)));
+    const unique = Array.from(new Set(scopeRows.map((item) => item.velocity).filter(Boolean)));
     return ['all', ...unique];
-  }, [activeLineData]);
+  }, [scopeRows]);
 
   useEffect(() => {
     if (!velocityOptions.includes(velocity)) setVelocity('all');
@@ -255,24 +268,6 @@ export default function BackorderPage({ allowedFactories }) {
   const rankingTopItems = useMemo(() => sortedTopRanking.slice(0, 10), [sortedTopRanking]);
   const rankingOthersItems = useMemo(() => sortedTopRanking.slice(10), [sortedTopRanking]);
   const rankingExpandedItems = useMemo(() => (boOthersExpanded ? sortedTopRanking.slice(10) : []), [boOthersExpanded, sortedTopRanking]);
-
-  const detailGroups = useMemo(() => {
-    const grouped = velocityFilteredLineData.reduce((acc, item) => {
-      const key = item.category || 'UNCATEGORIZED';
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(item);
-      return acc;
-    }, {});
-
-    return Object.entries(grouped)
-      .map(([name, items], index) => ({
-        name,
-        icon: iconByCategory(name),
-        items,
-        theme: themeByIndex(index),
-      }))
-      .sort((a, b) => b.items.reduce((sum, item) => sum + item.boTon, 0) - a.items.reduce((sum, item) => sum + item.boTon, 0));
-  }, [velocityFilteredLineData]);
 
   const selectedSku = useMemo(() => {
     if (!sortedTopRanking.length) return null;
@@ -366,6 +361,9 @@ export default function BackorderPage({ allowedFactories }) {
               {lineOptions.map((l) => (
                 <button
                   key={l}
+                  disabled={isFamilyView}
+                  aria-disabled={isFamilyView}
+                  title={isFamilyView ? 'Tersedia pada BO Summary' : undefined}
                   onClick={() => {
                     setLine(l);
                     setSelectedRecommendationId(null);
@@ -417,11 +415,9 @@ export default function BackorderPage({ allowedFactories }) {
             <div className="flex flex-col gap-1.5 min-w-0">
               <span className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider font-label-mono">Family Produk:</span>
               <div id="bo-family-tabs-container" className="flex flex-wrap items-center gap-1 bg-surface-container-high p-1 rounded-xl border border-outline-variant/60 w-fit">
-                {detailGroups.map((group) => (
-                  <span key={group.name} className="px-3 py-1.5 rounded-lg text-[11px] font-black font-label-mono text-on-surface-variant bg-surface-container-highest">
-                    {group.name}
-                  </span>
-                ))}
+                <span className="px-3 py-1.5 rounded-lg text-[11px] font-black font-label-mono text-on-surface-variant bg-surface-container-highest">
+                  All
+                </span>
               </div>
             </div>
           </div>
@@ -437,8 +433,8 @@ export default function BackorderPage({ allowedFactories }) {
             onClick={() => setBoDashboardOpen(true)}
           >
             <span className="material-symbols-outlined text-sm">layers</span>
-            <span id="bo-dashboard-trigger-desktop">Operasional BO: BO Summary</span>
-            <span id="bo-dashboard-trigger-mobile">Dashboard BO</span>
+            <span id="bo-dashboard-trigger-desktop">{isFamilyView ? 'Operasional BO: BO Family & Tipe SKU' : 'Operasional BO: BO Summary'}</span>
+            <span id="bo-dashboard-trigger-mobile">{isFamilyView ? 'BO Family & Tipe SKU' : 'Dashboard BO'}</span>
             <span className="material-symbols-outlined text-sm">expand_more</span>
           </button>
         </div>
@@ -463,14 +459,25 @@ export default function BackorderPage({ allowedFactories }) {
               close
             </button>
           </div>
-          <button type="button" className="bo-dashboard-option flex items-center justify-between rounded-lg bg-[#e2f2f4] text-[#2b6d7a] px-3 py-3 mt-2 text-xs font-black" onClick={() => setBoDashboardOpen(false)}>
-            <span>1 &nbsp; BO Summary</span>
-            <span className="material-symbols-outlined text-sm">check</span>
-          </button>
-          <button type="button" disabled className="bo-dashboard-option flex items-center justify-between rounded-lg px-3 py-3 text-xs font-bold text-on-surface-variant opacity-50 cursor-not-allowed">
-            <span>2 &nbsp; Others</span>
-            <span className="text-[10px]">Segera hadir</span>
-          </button>
+          {[
+            { key: 'summary', label: 'BO Summary' },
+            { key: 'family', label: 'BO Family & Tipe SKU' },
+          ].map((option, index) => {
+            const active = boView === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                id={`bo-view-${option.key}`}
+                aria-pressed={active}
+                className={`bo-dashboard-option flex items-center justify-between rounded-lg px-3 py-3 text-xs ${index === 0 ? 'mt-2' : ''} ${active ? 'bg-[#e2f2f4] text-[#2b6d7a] font-black' : 'font-bold text-on-surface-variant'}`}
+                onClick={() => handleBoViewChange(option.key)}
+              >
+                <span>{index + 1} &nbsp; {option.label}</span>
+                <span className="material-symbols-outlined text-sm">{active ? 'check' : ''}</span>
+              </button>
+            );
+          })}
         </div>
       </div>, document.body)}
 
@@ -486,6 +493,9 @@ export default function BackorderPage({ allowedFactories }) {
         </div>
       ) : null}
 
+      {isFamilyView ? (
+        <BackorderFamilyView rows={velocityFilteredLineData} plant={plant} />
+      ) : (<>
       <div
         id="bo-active-cards-grid"
         className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-card-gap"
@@ -810,6 +820,7 @@ export default function BackorderPage({ allowedFactories }) {
           )}
         </div>
       </div>
+      </>)}
     </section>
   );
 }
