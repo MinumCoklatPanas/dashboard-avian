@@ -28,7 +28,7 @@ function MouldFraction({ total, prod }) {
 }
 
 const recommendationStatuses = {
-  UNKNOWN: {
+  REPAIR: {
     label: 'REPAIR',
     badge: 'bg-red-500 text-white border-red-600',
     card: 'border-2 border-red-400 bg-red-500/15',
@@ -39,7 +39,7 @@ const recommendationStatuses = {
     card: 'border-2 border-yellow-400 bg-yellow-500/15',
   },
   IDLE: {
-    label: 'TIDAK BERPRODUKSI',
+    label: 'TIDAK PRODUKSI',
     badge: 'bg-white text-slate-700 border-slate-300',
     card: 'border-2 border-slate-200 bg-white',
   },
@@ -792,11 +792,7 @@ export default function BackorderPage({ allowedFactories }) {
                 {!isCurrentPeriod ? (
                   <p className="text-sm font-semibold text-on-surface-variant">Rekomendasi tidak tersedia untuk informasi backdate</p>
                 ) : recommendationOptions.map((opt, idx) => {
-                  const statusMeta = opt.status === 'UNKNOWN'
-                    ? recommendationStatuses.UNKNOWN
-                    : opt.status === 'IN_USE'
-                      ? recommendationStatuses.IN_USE
-                      : recommendationStatuses.IDLE;
+                  const statusMeta = recommendationStatuses[opt.status] || recommendationStatuses.IDLE;
 
                   return (
                     <div key={opt.id} className={`bo-machine-option p-4 rounded-xl ${statusMeta.card}`}>
