@@ -274,6 +274,9 @@ export default function BackorderPage({ allowedFactories }) {
     return sortedTopRanking.find((item) => item.id === selectedRecommendationId) || sortedTopRanking[0];
   }, [sortedTopRanking, selectedRecommendationId]);
 
+  // Fitting is allocated per mould; the other product lines per machine.
+  const allocationUnit = (selectedSku?.line ?? line) === 'fitting' ? 'Mould' : 'Mesin';
+
   const runningMachines = useMemo(() => {
     if (!selectedSku) return [];
     if (!Array.isArray(selectedSku.runningMachines)) return [];
@@ -706,7 +709,7 @@ export default function BackorderPage({ allowedFactories }) {
           <div className="flex items-center justify-between pb-3 border-b border-outline-variant/60">
             <div className="flex items-center gap-2.5">
               <span className="material-symbols-outlined text-emerald-600 text-xl font-black bg-emerald-500/10 p-2 rounded-xl">verified</span>
-              <h4 className="font-black text-sm lg:text-base text-on-surface uppercase tracking-wide">Rekomendasi Pemenuhan &amp; Alokasi Mesin</h4>
+              <h4 className="font-black text-sm lg:text-base text-on-surface uppercase tracking-wide">Rekomendasi Pemenuhan &amp; Alokasi {allocationUnit}</h4>
             </div>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 uppercase font-mono">Auto Allocator</span>
           </div>
@@ -743,14 +746,14 @@ export default function BackorderPage({ allowedFactories }) {
                 <div className="flex items-center justify-between gap-3 pb-1 border-b border-primary/10">
                   <div className="flex items-center gap-1.5">
                     <span className="material-symbols-outlined text-primary text-base">engineering</span>
-                    <span className="text-xs font-black uppercase tracking-wide text-primary">Mesin yang sedang mengerjakan SKU ({runningMachines.length} Mesin)</span>
+                    <span className="text-xs font-black uppercase tracking-wide text-primary">{allocationUnit} yang sedang mengerjakan SKU ({runningMachines.length} {allocationUnit})</span>
                   </div>
                 </div>
                 <div className="overflow-x-auto custom-scrollbar">
                   <table className="w-full text-xs min-w-[360px]">
                     <thead>
                       <tr className="text-on-surface-variant font-label-mono uppercase text-[10px] tracking-wider border-b border-primary/15">
-                        <th className="pb-2 text-center font-bold">Mesin</th>
+                        <th className="pb-2 text-center font-bold">{allocationUnit}</th>
                         <th className="pb-2 text-center font-bold">Tonase (Ton/Hari)</th>
                         <th className="pb-2 text-center font-bold">Performance (%)</th>
                       </tr>
@@ -758,7 +761,7 @@ export default function BackorderPage({ allowedFactories }) {
                     <tbody className="divide-y divide-primary/10 font-medium">
                       {runningMachines.length === 0 ? (
                         <tr>
-                          <td colSpan={3} className="py-3 text-center text-on-surface-variant font-semibold">Tidak ada mesin berjalan untuk SKU ini.</td>
+                          <td colSpan={3} className="py-3 text-center text-on-surface-variant font-semibold">Tidak ada {allocationUnit.toLowerCase()} berjalan untuk SKU ini.</td>
                         </tr>
                       ) : runningMachines.map((m) => (
                         <tr key={m.name} className="hover:bg-primary/5 transition-colors">
